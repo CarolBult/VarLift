@@ -88,8 +88,10 @@ The screenshots below come from the human query **ACVR1 R206H** (`2:157774114-15
 3. **PolyPhen**: the predicted effect of a missense change. It is shown for reference and is not used in scoring.
 4. **Molecular Consequence**: decides which set of scoring criteria applies (Section 4).
 5. **Associated Conditions**: the variant's conditions from ClinVar, each followed by its linked MONDO ID.
-6. **HP_IDs_variant**: HPO terms for this variant, from ClinVar and from the HPO annotations of its diseases. Click to list them.
-7. **HP_IDs_gene**: every HPO term annotated to the gene. These are used for the gene-level phenotype score.
+6. **Variant Phenotype Terms**: Human Phenotype Ontology (HPO) terms for this variant: the HPO annotations of its Associated Conditions, plus any HPO terms ClinVar cites for the variant itself. Click to list them. A variant can have terms the gene lacks, because the gene's terms come only from the diseases HPO links to the gene. For example, ClinVar cites Ependymoma (HP:0002888) for ACVR1 R206H, a somatic driver in brain tumors, but HPO links ACVR1 only to fibrodysplasia ossificans progressiva.
+7. **Gene Phenotype Terms**: every HPO term annotated to the gene. These are used for the gene-level phenotype score.
+
+For a submitted mouse variant, the same two rows list Mammalian Phenotype (MP) terms from MGI: **Variant Phenotype Terms** are the abnormal phenotypes of the MGI alleles at the submitted position and change (none if no allele has it), and **Gene Phenotype Terms** are the abnormal phenotypes of all the gene's alleles, pooled as for Gene Phenotype Similarity.
 
 ### Genes
 

@@ -1417,8 +1417,7 @@ const INFO = {
     submitted: (org) => {
         const human = org === 'human';
         return `
-            <p>The variant you submitted, as annotated by Ensembl VEP on the ${human ? 'MANE Select human transcript (GRCh38)' : 'canonical mouse transcript (GRCm39)'}.
-               If the variant falls in several transcripts, each one gets its own column.</p>
+            <p>The variant you submitted, as annotated by Ensembl VEP on the ${human ? 'MANE Select human transcript (GRCh38)' : 'canonical mouse transcript (GRCm39)'}.</p>
             <dl>
                 <dt>Label</dt><dd>The label you entered after the variant, if any. It is not used in the analysis.</dd>
                 <dt>Genome Location</dt><dd>Chromosome, position and change, as submitted.</dd>
@@ -1429,13 +1428,17 @@ const INFO = {
                 <dt>Sequence Change, Amino Acid Change</dt><dd>The codon and amino-acid change on this transcript.</dd>
                 ${human ? `
                 <dt>Associated Conditions</dt><dd>The variant's conditions in ClinVar, with their MONDO IDs.</dd>
-                <dt>HP_IDs_variant</dt><dd>HPO terms for this variant, from ClinVar and the HPO annotations of its diseases. Used for the variant phenotype score.</dd>
-                <dt>HP_IDs_gene</dt><dd>Every HPO term annotated to the gene. These come from the Human Phenotype Ontology's
+                <dt>Variant Phenotype Terms</dt><dd>Human Phenotype Ontology (HPO) terms for this variant: the HPO annotations of its Associated Conditions, plus any HPO terms ClinVar cites for the variant itself.</dd>
+                <dt>Gene Phenotype Terms</dt><dd>Every HPO term annotated to the gene. These come from the Human Phenotype Ontology's
                     <a href="https://purl.obolibrary.org/obo/hp/hpoa/genes_to_phenotype.txt" target="_blank" rel="noopener noreferrer">genes_to_phenotype.txt</a> file,
                     which gives a gene the phenotypes of every disease it is associated with (from OMIM and Orphanet), so they
                     are not specific to this variant. Used for the gene phenotype score.</dd>` : `
                 <dt>AlleleSymbol</dt><dd>MGI alleles at exactly this position and change, linked to MGI.</dd>
-                <dt>Associated Diseases</dt><dd>The diseases those alleles model, with their MONDO IDs.</dd>`}
+                <dt>Associated Diseases</dt><dd>The diseases those alleles model, with their MONDO IDs.</dd>
+                <dt>Variant Phenotype Terms</dt><dd>Mammalian Phenotype (MP) terms annotated by MGI to the alleles at this
+                    position and change (abnormal phenotypes only). None when no MGI allele has this variant.</dd>
+                <dt>Gene Phenotype Terms</dt><dd>The abnormal MP terms of every MGI allele of the gene, pooled. These are the
+                    terms used for the Gene Phenotype Similarity score, so they are not specific to this variant.</dd>`}
             </dl>`;
     },
 
@@ -1627,6 +1630,23 @@ function withLabel(name, fields) {
 }
 
 
+// Submitted-variant rows for phenotype terms: [label, human column, mouse column]
+const PHENOTYPE_ROWS = [
+    ['Variant Phenotype Terms', 'HP_IDs_variant', 'MP_terms_variant'],
+    ['Gene Phenotype Terms', 'HP_IDs_gene', 'MP_terms_gene'],
+];
+
+
+// A list of HP IDs, or MP 'ID,name' strings, as a dropdown labelled with the count
+function termDropdown(terms, kind) {
+    const list = Array.isArray(terms) ? terms : [];
+    if (list.length === 0) return 'None';
+    const count = new Set(list).size;
+    return `<details class="termDropdown"><summary>${count} ${kind} term${count === 1 ? '' : 's'}</summary>`
+        + (kind === 'HP' ? hpTermList(list) : phenotypeLinks(list)) + '</details>';
+}
+
+
 function variantFields(row) {
     const out = {...row};
 
@@ -1646,6 +1666,15 @@ function variantFields(row) {
         out['Pfam Domain Name'] = `${row['Pfam Domain Name']} (${formatCell(row, 'Pfam Domain ID')})`;
         delete out['Pfam Domain ID'];
     }
+
+    // Phenotype terms of the variant and of its gene, under the same labels for both organisms:
+    // HPO terms for a human variant, MGI phenotype (MP) terms of the alleles for a mouse variant
+    PHENOTYPE_ROWS.forEach(([label, hpCol, mpCol]) => {
+        if (hpCol in row) out[label] = termDropdown(row[hpCol], 'HP');
+        else if (mpCol in row) out[label] = termDropdown(row[mpCol], 'MP');
+        delete out[hpCol];
+        delete out[mpCol];
+    });
 
     const match = String(row['Name'] || '').match(/^([^:]+):(\d+)-(\d+):([^/]+)\/(.+)$/);
     if (!match) return displayFields(out);
@@ -1736,13 +1765,6 @@ function formatCell(row, col, tableId, org) {
     }
     else if (col === 'Normal Phenotypes' && Array.isArray(value)) {
         value = value.length ? `<div class="normalPhenotypes">${phenotypeLinks(value)}</div>` : '';
-    }
-
-    // HP term lists open in a dropdown
-    else if (['HP_IDs_variant', 'HP_IDs_gene'].includes(col) && Array.isArray(value)) {
-        const count = value.length;
-        value = count === 0 ? 'None' : `<details class="termDropdown"><summary>${count} HP term${count === 1 ? '' : 's'}</summary>`
-            + hpTermList(value) + '</details>';
     }
 
     // MONDO IDs link to their disease pages

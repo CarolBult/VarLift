@@ -46,7 +46,7 @@ def human_variant_diseases(variants):
     # Variant-level HP terms: union of
     #   - direct HP cross-refs in CLNDISDB (extract_hp_ids result)
     #   - HPs from variant_summary.tsv's PhenotypeIDS column (richer)
-    #   - HPs looked up by MONDO disease via phenotype.hpoa
+    #   - HPs looked up via phenotype.hpoa for the diseases shown (the MONDO column)
     coord_to_vs_hp = {}
     for _, v in variants.iterrows():
         hps = lookup_hp_ids(v['Chromosome'], v['Start'], allele_ids.get(v['Name'], []))
@@ -91,17 +91,14 @@ def human_variant_diseases(variants):
             hps.update(clndisdb)
         # 2. Direct HPs from variant_summary.tsv
         hps.update(coord_to_vs_hp.get(row['Name'], []))
-        # 3. HPs chained via MONDO disease IDs (from ClinVar's CLNDISDB)
+        # 3. HPs of the diseases shown in Associated Diseases: MONDO from CLNDISDB, or
+        #    from variant_summary.tsv when _backfill supplied them. Diseases listed only
+        #    in variant_summary (often somatic) are not shown, so their HPs are left out:
+        #    every term then traces to a shown disease or to ClinVar's direct HP citations
         mondos = row.get('MONDO', [])
         if isinstance(mondos, list):
             for mondo in mondos:
                 hps.update(lookup_hps_for_mondo(mondo))
-        # 4. HPs chained via MONDO disease IDs (from variant_summary.tsv)
-        for did in coord_to_vs_diseases.get(row['Name'], []):
-            if did.startswith('MONDO:'):
-                hps.update(lookup_hps_for_mondo(did))
-            # OMIM and Orphanet feed hpoa directly, bypassing MONDO xref
-            # (we'd need a parallel lookup in hpoa.py — do that if needed)
         # ClinVar cites some retired and obsolete HP IDs; count each phenotype once, by its current term
         return current_hp_ids(hps)
 
@@ -666,8 +663,36 @@ def mvar_query(variants, assembly='GRCm39'):
     # Every MGI allele of the queried genes, flagging the submitted ones
     genes = sorted(set(protein_df['Gene Symbol'].dropna()) | unevaluated_genes)
     allele_coverage_df = query_allele_coverage(genes, submitted_ids, positions)
+    protein_df = add_mouse_phenotype_terms(protein_df, allele_coverage_df)
 
     return gene_df, protein_df, input_gene_df, unevaluated_df, allele_coverage_df
+
+
+def add_mouse_phenotype_terms(protein_df, allele_coverage_df):
+    '''
+    Add the MGI phenotype (MP) terms of a submitted mouse variant, as 'MP:ID,name' lists:
+    MP_terms_variant, the abnormal terms of the MGI alleles at the submitted position and
+    change (AlleleID), and MP_terms_gene, the abnormal terms of every allele of the gene,
+    pooled as for the gene phenotype score (alleles of related markers are not included).
+    '''
+    protein_df = protein_df.copy()
+    protein_df['MP_terms_variant'] = [[] for _ in range(len(protein_df))]
+    protein_df['MP_terms_gene'] = [[] for _ in range(len(protein_df))]
+    if (allele_coverage_df is None or allele_coverage_df.empty
+            or not {'Marker', 'AlleleID', 'Phenotypes'} <= set(allele_coverage_df.columns)):
+        return protein_df
+
+    alleles = allele_coverage_df.drop_duplicates(subset=['Marker', 'AlleleID'])
+
+    def _terms(rows):
+        return sorted({p for v in rows['Phenotypes'] if isinstance(v, list)
+                       for p in v if isinstance(p, str) and p.startswith('MP:')})
+
+    by_gene = {g: _terms(rows) for g, rows in alleles.groupby('Marker')}
+    protein_df['MP_terms_gene'] = protein_df['Gene Symbol'].map(lambda g: by_gene.get(g, []))
+    protein_df['MP_terms_variant'] = protein_df['AlleleID'].map(
+        lambda ids: _terms(alleles[alleles['AlleleID'].isin(str(ids).split(', '))]) if isinstance(ids, str) and ids else [])
+    return protein_df
 
 
 def hvar_fetch(mouse_prt_df, input_mapping_df, assembly='GRCh38'):

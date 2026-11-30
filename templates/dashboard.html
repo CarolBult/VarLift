@@ -42,14 +42,16 @@
         <span class="equivInfo">
             <span class="equivIcon" tabindex="0" role="button" aria-label="What does equivalent mean?" aria-describedby="equivTip">i</span>
             <span class="equivTip" id="equivTip" role="tooltip">
-                <strong>What &ldquo;equivalent&rdquo; means.</strong> Equivalent variants change the human gene and its
-                mouse ortholog in the same way. VarLift aligns the two proteins and compares the variants on the kind of
-                change (for example, missense or stop gained), whether the affected residues line up in the alignment
-                (even when they are numbered differently), the amino-acid change, and the protein domain. Splice-site and
-                intronic variants are compared by intron and by distance from the exon boundary.<br><br>
-                Each pair gets an Equivalency Tier, from Tier 1 (the identical change at the equivalent position) to
-                Tier 5 (a different kind of change). Equivalence compares annotations; it does not predict whether a
-                variant causes disease.
+                <strong>What &ldquo;equivalent&rdquo; means.</strong> Equivalent sequence variants change orthologous
+                human and mouse genes in the same way. Ensembl VEP annotates each variant with the type of change (for
+                example, missense or stop gained), the amino-acid change and the Pfam protein domain. VarLift aligns the
+                human and mouse proteins and compares those annotations: whether the affected residues line up in the
+                alignment (even when they are numbered differently), whether the amino-acid change is the same, and
+                whether the domains belong to the same Pfam clan. Splice-site and intronic variants are compared by whether
+                they fall in the equivalent intron and how far they are from the exon boundary.<br><br>
+                Each pair gets an Equivalency Tier, from Tier 1 (the identical change at the aligned residue) to
+                Tier 5 (a different type of change). Every candidate is listed with its tier, not only the equivalent
+                ones. Equivalence compares annotations; it does not predict whether a variant causes disease.
             </span>
         </span>
     </p>
