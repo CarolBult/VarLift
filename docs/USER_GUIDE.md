@@ -191,7 +191,7 @@ Rows shaded green have a similarity of 0.5 or more (darker for identical terms).
 
 For a submitted mouse variant, the page shows **Human Variants Evaluated** (the candidate ClinVar variants) and scores each one. Disease Match and the per-allele Phenotype Similarity are not calculated. The page instead shows the Mouse Allele Coverage of the submitted gene, **Gene Phenotype Similarity**, and **Human Phenotypes**.
 
-The example below is a Pax6 splice-donor variant (`2:105522966-105522966:G/T`). It shows the Splice/Intronic scoring class:
+The example below is a Pax6 splice-donor variant (`2:105522966-105522966:G/T`). It shows the Splice/Intronic scoring class. The screenshot shows only the 19 candidates that change the +1 G (of 38 in all):
 
 ![Scoring a mouse splice-site variant](images/11-mouse-query-scoring.png)
 
