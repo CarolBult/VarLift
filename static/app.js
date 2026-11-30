@@ -1570,7 +1570,8 @@ const INFO = {
 
     coverage: (org) => `
         <p>Every MGI allele of ${org === 'human' ? 'the mouse ortholog' : 'the submitted gene'}, and whether VarLift could evaluate it.
-           This shows how much of the gene's mouse allele collection the results cover.${org === 'mouse'
+           This table shows how many of the alleles for the mouse gene were evaluated and provides a reason for why an allele
+           could not be evaluated.${org === 'mouse'
            ? ' Alleles at the submitted position are marked; alleles of other markers at the position (such as gene clusters) are included too.' : ''}</p>
         <dl>
             <dt>AlleleSymbol, AlleleID</dt><dd>The MGI allele, linked to MGI.</dd>
