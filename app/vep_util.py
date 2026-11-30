@@ -12,7 +12,7 @@ import tempfile
 import threading
 from pathlib import Path
 
-from app.variant_scoring import add_intron_offsets, scoring_class, SPLICE
+from app.variant_scoring import add_intron_offsets, scoring_class, CODING, SPLICE
 
 
 # Load Config
@@ -147,7 +147,8 @@ def vep_input(variants, input_path):
             f.write(f'{row['Submission']}\n')
             
 
-def apptainer_vep(species, query=True, input_file='input.vcf', output_file='output.json', coding_only=True):
+def apptainer_vep(species, query=True, input_file='input.vcf', output_file='output.json', coding_only=True,
+                  pick_order=None):
     '''
     Runs local VEP on input file for species.
 
@@ -156,6 +157,7 @@ def apptainer_vep(species, query=True, input_file='input.vcf', output_file='outp
         input_file: str. Input file, relative to the processing directory. Defaults to 'input.vcf'
         output_file: str. Output file, relative to the processing directory. Defaults to 'output.json'
         coding_only: bool. Only report consequences in coding sequence. Defaults to True.
+        pick_order: str. VEP --pick_order for human runs. Defaults to MANE Select, then length.
     '''
 
     # macOS runs Apptainer inside the Lima VM, where app/vep is already mounted at /main.
@@ -192,9 +194,10 @@ def apptainer_vep(species, query=True, input_file='input.vcf', output_file='outp
         cmd += ['--fork', str(vep_forks)]
     
     if species == 'homo_sapiens':
-        cmd += ['--polyphen', 'b',
-                '--pick', '--pick_order', 
-                'mane_select,length']
+        # --mane reports each transcript's MANE Select / MANE Plus Clinical status
+        cmd += ['--polyphen', 'b', '--mane',
+                '--pick', '--pick_order',
+                pick_order or 'mane_select,length']
     
     if species == 'mus_musculus' and query:
         cmd += ['--pick',
@@ -246,7 +249,7 @@ def parse_vep_json(input_file=vep_output_file, keep_intergenic=False):
                     'consequence_terms', 'exon', 'intron',
                     'domains', 'codons',
                     'impact', 'biotype',
-                    'hgvsp', 'hgvsc']
+                    'hgvsp', 'hgvsc', 'mane_plus_clinical']
             df = df[[c for c in keep if c in df.columns]]
 
             # Extract Pfam domain
@@ -354,7 +357,7 @@ def prepare_vep_output(vep_df):
     return protein_df
 
 
-def run_vep(variants, species, query=True, coding_only=True):
+def run_vep(variants, species, query=True, coding_only=True, pick_order=None):
     '''
     Runs VEP using help functions.
 
@@ -378,7 +381,7 @@ def run_vep(variants, species, query=True, coding_only=True):
         try:
             apptainer_vep(species, query=query,
                           input_file=f'{run_dir.name}/input.vcf', output_file=f'{run_dir.name}/output.json',
-                          coding_only=coding_only)
+                          coding_only=coding_only, pick_order=pick_order)
 
             vep_df = parse_vep_json(run_dir / 'output.json', keep_intergenic=not coding_only)
             vep_df = add_intron_offsets(vep_df, species)
@@ -404,17 +407,48 @@ def run_vep(variants, species, query=True, coding_only=True):
 
 def run_vep_scorable(variants, species, query=True):
     '''
-    Runs VEP for the variants VarLift can score: those with a coding consequence and,
-    from a second run without the coding-only filter, those in a splice site or intron.
+    Runs VEP for the variants VarLift can score: those with a coding, splice-site or
+    intronic consequence.
+
+    Human variants and submitted mouse variants are annotated on one transcript each:
+    MANE Select (human) or the canonical transcript (mouse), whatever the consequence
+    there, so a splice-site variant isn't moved to a minor transcript where the same base
+    happens to be coding. A human variant that is not coding on MANE Select but is coding
+    on the MANE Plus Clinical transcript (e.g. MECP2 e2-only exon 1) is annotated there.
+
+    Mouse alleles (query=False) are annotated on every transcript: coding consequences
+    first, then splice-site and intronic ones for alleles with no coding consequence.
 
     Parameters:
         variants: DataFrame. Contains Chromosome, Start, Ref, Alt and Submission.
         species: str. Either 'homo_sapiens' or 'mus_musculus'.
 
     Returns:
-        tuple. DataFrame of scorable VEP rows, and DataFrame of the second run's rows
-        (all variants without a coding consequence), or None when there were none.
+        tuple. DataFrame of scorable VEP rows, and DataFrame of VEP rows for the variants
+        that can't be scored (or None when there were none).
     '''
+    is_scorable = lambda df: df['consequence_terms'].apply(scoring_class).isin([CODING, SPLICE])
+
+    if species == 'homo_sapiens' or query:
+        vep_df = run_vep(variants, species, query=query, coding_only=False)
+        if vep_df.empty or 'consequence_terms' not in vep_df.columns:
+            return vep_df.iloc[0:0], vep_df
+
+        if species == 'homo_sapiens':
+            not_coding = vep_df.loc[vep_df['consequence_terms'].apply(scoring_class) != CODING, 'Submission']
+            rest = variants[variants['Submission'].isin(set(not_coding))]
+            if not rest.empty:
+                mpc = run_vep(rest, species, query=query, coding_only=True,
+                              pick_order='mane_plus_clinical,mane_select,length')
+                if not mpc.empty and 'mane_plus_clinical' in mpc.columns:
+                    mpc = mpc[mpc['mane_plus_clinical'].notna()]
+                    vep_df = pd.concat([vep_df[~vep_df['Submission'].isin(set(mpc['Submission']))], mpc],
+                                       ignore_index=True)
+
+        scorable = is_scorable(vep_df)
+        noncoding_df = vep_df[~scorable]
+        return vep_df[scorable].reset_index(drop=True), (noncoding_df if not noncoding_df.empty else None)
+
     vep_df = run_vep(variants, species, query=query)
 
     rest = variants[~variants['Submission'].isin(set(vep_df.get('Submission', [])))]

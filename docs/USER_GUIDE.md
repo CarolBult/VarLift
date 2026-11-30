@@ -51,7 +51,7 @@ The figure shows both directions. The comparison variants differ (mouse alleles 
 
 | Step | What VarLift does | Data used |
 |---|---|---|
-| 1. Annotate | Ensembl VEP annotates the variant on the MANE Select transcript (the longest transcript when there is none). VEP reports the consequence, exon or intron number, Pfam domain, amino-acid change and PolyPhen prediction. | Ensembl VEP 116, GRCh38 cache |
+| 1. Annotate | Ensembl VEP annotates the variant on the MANE Select transcript (the longest transcript when there is none), whatever the consequence there. A variant that is not coding on MANE Select but is coding on the MANE Plus Clinical transcript is annotated on MANE Plus Clinical instead; for example, variants in MECP2 exon 1 that change only the e2 isoform. VEP reports the consequence, exon or intron number, Pfam domain, amino-acid change and PolyPhen prediction. | Ensembl VEP 116, GRCh38 cache |
 | 2. Check that it can be scored | Coding, splice-site and intronic variants continue. UTR, non-coding-transcript and intergenic variants are reported as **not evaluated**, with the reason. | Sequence Ontology consequence terms |
 | 3. Find the diseases | VarLift finds the variant's ClinVar records (exact position, reference and alternate allele) and converts their conditions to MONDO disease IDs. | ClinVar VCF and variant_summary, MONDO |
 | 4. Collect human phenotypes | The variant's HPO terms come from ClinVar plus the HPO annotations of its diseases. The gene's HPO terms come from HPO's gene-to-phenotype file. | ClinVar, HPO annotations |
@@ -83,7 +83,7 @@ The screenshots below come from the human query **ACVR1 R206H** (`2:157774114-15
 
 ![Submitted Human Variant table](images/04-submitted-variant.png)
 
-1. **Transcript ID**: the transcript VEP annotated. On human queries this is the MANE Select transcript.
+1. **Transcript ID**: the transcript VEP annotated. On human queries this is the MANE Select transcript, or the MANE Plus Clinical transcript when the variant is coding there but not on MANE Select (Section 2). Other transcripts are never used, so a splice-site variant on MANE Select stays a splice-site variant even if the same base is coding in another transcript.
 2. **Pfam Domain**: the protein domain the variant falls in, if any. It links to InterPro.
 3. **PolyPhen**: the predicted effect of a missense change. It is shown for reference and is not used in scoring.
 4. **Molecular Consequence**: decides which set of scoring criteria applies (Section 4).
@@ -410,7 +410,7 @@ How often the source resources themselves are released (approximate):
 | Term | Meaning |
 |---|---|
 | **Allele (MGI)** | A specific mouse gene variant in MGI, for example Acvr1<sup>tm1Emsh</sup>. It may be engineered or spontaneous. |
-| **Canonical / MANE Select transcript** | The transcript chosen to represent a gene. MANE Select is the human transcript agreed between Ensembl and NCBI. |
+| **Canonical / MANE Select transcript** | The transcript chosen to represent a gene. MANE Select is the human transcript agreed between Ensembl and NCBI. MANE Plus Clinical transcripts are additional human transcripts needed to report some clinical variants. |
 | **HPO** | Human Phenotype Ontology: standard terms for human clinical features. |
 | **Information content (IC)** | How specific an ontology term is. Rarely used terms have high IC. |
 | **Lin similarity** | A measure of how alike two ontology terms are, from 0 to 1, based on their most informative shared ancestor. |

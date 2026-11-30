@@ -1417,7 +1417,7 @@ const INFO = {
     submitted: (org) => {
         const human = org === 'human';
         return `
-            <p>The variant you submitted, as annotated by Ensembl VEP on the ${human ? 'MANE Select human transcript (GRCh38)' : 'canonical mouse transcript (GRCm39)'}.</p>
+            <p>The variant you submitted, as annotated by Ensembl VEP on the ${human ? 'MANE Select human transcript (GRCh38), or the MANE Plus Clinical transcript when the variant is coding only there' : 'canonical mouse transcript (GRCm39)'}.</p>
             <dl>
                 <dt>Label</dt><dd>The label you entered after the variant, if any. It is not used in the analysis.</dd>
                 <dt>Genome Location</dt><dd>Chromosome, position and change, as submitted.</dd>
