@@ -1524,8 +1524,8 @@ const INFO = {
                 <thead><tr><th>Tier</th><th>Coding</th><th>Splice/Intronic</th></tr></thead>
                 <tbody>
                     <tr><td>1</td><td><b>Identical change</b> at the aligned residue, where the proteins align well around it (names the Pfam domain, if any)</td><td><b>Same splice site and offset</b></td></tr>
-                    <tr><td>2</td><td><b>Same residue</b>, a different change; an identical change where the alignment is uncertain; or two truncating variants within 10 residues</td><td><b>Same splice site</b>, a different offset on the same side of the intron</td></tr>
-                    <tr><td>3</td><td><b>Same domain</b>: same consequence, in Pfam domains of the same clan</td><td><b>Same intron</b>, deeper in the intron</td></tr>
+                    <tr><td>2</td><td><b>Same residue</b>, a different change, of any type; an identical change where the alignment is uncertain; or two truncating variants within 10 residues</td><td><b>Same splice site</b>, a different offset on the same side of the intron</td></tr>
+                    <tr><td>3</td><td><b>Same domain</b>: same consequence, in Pfam domains of the same clan</td><td><b>Same intron</b>, not at the same splice site (for example, deeper in the intron)</td></tr>
                     <tr><td>4</td><td><b>Same consequence</b>, elsewhere in the protein. The amino-acid change may or may not be the same; see AA Match</td><td><b>Different intron</b>: both splice or intronic, in introns that are not equivalent</td></tr>
                     <tr><td>5</td><td><b>Different consequence</b></td><td><b>Different consequence</b></td></tr>
                 </tbody>

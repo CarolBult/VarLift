@@ -6,7 +6,8 @@ pair gets an Equivalency Tier (1 = most equivalent):
 
     Coding
         1  Identical change: same amino-acid change at the aligned residue, where
-           the alignment around the residue is reliable (scoring.min_local_identity)
+           the alignment around the residue is reliable (scoring.min_local_identity;
+           uncertain when a protein sequence is missing and it cannot be checked)
         2  Same residue: aligned residue, different change; an identical change
            where the alignment is uncertain; or both truncating
            (stop_gained/frameshift) within scoring.truncation_window residues
@@ -400,7 +401,10 @@ def structural_matches(df, q, c, q_species, c_species):
     # How well the proteins align around the residue: an identical change at a weakly aligned
     # residue may not be at the equivalent position
     out['Local Alignment Identity'] = _local_identities(df, q, c, q_species, c_species, position_matches)
-    uncertain = [v is not None and v < MIN_LOCAL_IDENTITY for v in out['Local Alignment Identity']]
+    # With no protein sequence there is no alignment to check (the position match fell back to
+    # residue numbers), so the residue counts as uncertain: missing information can't make Tier 1
+    uncertain = [bool(m) and (v is None or v < MIN_LOCAL_IDENTITY)
+                 for v, m in zip(out['Local Alignment Identity'], position_matches)]
 
     detail = pd.DataFrame({'q_terms': q_terms.values, 'c_terms': c_terms.values, 'aligned': aligned,
                            'uncertain': uncertain,
