@@ -17,42 +17,45 @@ SPLICE_REGION_EXONIC = 3
 SPLICE_REGION_INTRONIC = 20
 
 
+# One submitted line: chromosome:start-end:ref/alt, optionally followed by a tab (or
+# spaces) and a label. A leading "chr" (as in UCSC and many VCFs) is accepted and dropped.
+VARIANT_LINE = re.compile(r'^(?:chr)?((\w+):(\d+)-(\d+):([ACGTacgt]+)/([ACGTacgt]+))(?:\s+(.*))?$', re.IGNORECASE)
+
+
+def unreadable_lines(input):
+    '''Return the non-blank lines of a batch input that are not in the variant format.'''
+    return [line.strip() for line in input.splitlines()
+            if line.strip() and not VARIANT_LINE.match(line.strip())]
+
+
 def process_batch_query(input):
     '''
     Processes a string resulting from the batch input of variants with formatting:
     chromosome:start-end:ref/allele, optionally followed by a tab (or spaces) and a label.
     The label is only displayed with the submitted variant; it is not used in the analysis.
+    A "chr" prefix on the chromosome is removed, so chr2 and 2 are the same variant.
+    Lines in any other format are skipped; unreadable_lines lists them.
 
     Parameters:
         input: string. Multiline string containg all variants to process.
 
     Returns: DataFrame. Containing Name, Chromosome, Start, Stop, Ref, Alt and Label for each variant.
     '''
-    # Regex pattern to match each line: chromosome:start-end:ref/allele [label]
-    pattern = r'^((\w+):(\d+)-(\d+):([ACGTacgt]+)/([ACGTacgt]+))(?:\s+(.*))?$'
-
     variants = []
-    # Go through each line
     for line in input.splitlines():
-        line = line.strip()
-        if line == '':
-            continue
-
-        # Extract inputted variant fields
-        match = re.match(pattern, line)
+        match = VARIANT_LINE.match(line.strip())
         if match:
-            variants.append({'Name': match.group(1),
-                             'Chromosome': match.group(2),
+            # The name is built without the prefix, so it matches ClinVar and the results tables
+            chrom, ref, alt = match.group(2).upper(), match.group(5).upper(), match.group(6).upper()
+            variants.append({'Name': f'{chrom}:{match.group(3)}-{match.group(4)}:{ref}/{alt}',
+                             'Chromosome': chrom,
                              'Start': int(match.group(3)),
                              'Stop': int(match.group(4)),
-                             'Ref': match.group(5),
-                             'Alt': match.group(6),
+                             'Ref': ref,
+                             'Alt': alt,
                              'Label': (match.group(7) or '').strip()})
 
-    # Create pandas dataframe
-    variants = pd.DataFrame(variants)
-
-    return variants
+    return pd.DataFrame(variants)
 
 
 def prepare_submission(variants):

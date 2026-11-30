@@ -7,7 +7,7 @@ from fastapi.encoders import jsonable_encoder
 import logging
 
 from app.main_util import hvar_query, mvar_fetch, hvar_query_score, mvar_query, hvar_fetch, mvar_query_score, NoCodingVariantsError, phenotype_similarity, gene_phenotype_similarity
-from app.processing_util import process_batch_query
+from app.processing_util import process_batch_query, unreadable_lines
 from app.transcript_alignment import transcript_alignment, transcript_overview
 from app.protein_alignment import SequenceUnavailable
 
@@ -119,6 +119,15 @@ def run_variants(data: VariantInput):
 
 
 def run_pipeline(data):
+    # Stop rather than run only part of a batch, so a skipped line isn't missed
+    bad = unreadable_lines(data.variants)
+    if bad:
+        shown = ', '.join(f'"{line}"' for line in bad[:5]) + (f' and {len(bad) - 5} more' if len(bad) > 5 else '')
+        message = (f'{len(bad)} line{"s" if len(bad) > 1 else ""} could not be read: {shown}. '
+                   f'Enter one variant per line in the format chromosome:start-end:ref/alt '
+                   f'(for example, 2:157774114-157774114:C/T), optionally followed by a tab and a label.')
+        return JSONResponse(status_code=422, content={'error': message})
+
     variants = process_batch_query(data.variants)
 
     if variants.empty:
