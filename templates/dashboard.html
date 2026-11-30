@@ -36,9 +36,10 @@
     <h1>VarLift: Human-Mouse Variant Equivalence Assessment</h1>
 
     <!-- What the tool does; the icon explains "equivalent" on hover or keyboard focus -->
-    <p class="siteIntro">Enter human sequence variants to find equivalent mouse variants and their curated phenotype and disease
-        annotations from the Mouse Genome Database.<br>Enter mouse sequence variants to find equivalent human variants in
-        NCBI's ClinVar database.
+    <p class="siteIntro">Enter human sequence variants to compare them with mouse alleles in the orthologous gene, with the
+        alleles' curated phenotype and disease annotations from the Mouse Genome Database.<br>Enter mouse sequence variants
+        to compare them with human variants in NCBI's ClinVar database.<br>VarLift ranks each pair by how closely the two
+        variants match and compares the mouse and human phenotypes.
         <span class="equivInfo">
             <span class="equivIcon" tabindex="0" role="button" aria-label="What does equivalent mean?" aria-describedby="equivTip">i</span>
             <span class="equivTip" id="equivTip" role="tooltip">
@@ -69,7 +70,7 @@
             <ul class="exampleList">
                 <li><span class="exampleSpecies">Human (GRCh38):</span>
                     <button type="button" class="exampleVariant" data-organism="human" data-variant="2:157774114-157774114:C/T">2:157774114-157774114:C/T</button> <span class="exampleNote">ACVR1 R206H</span>,
-                    <button type="button" class="exampleVariant" data-organism="human" data-variant="1:39468726-39468726:T/G">1:39468726-39468726:T/G</button> <span class="exampleNote">MACF1</span></li>
+                    <button type="button" class="exampleVariant" data-organism="human" data-variant="1:39468726-39468726:T/G">1:39468726-39468726:T/G</button> <span class="exampleNote">MACF1 C7295G</span></li>
                 <li><span class="exampleSpecies">Mouse (GRCm39):</span>
                     <button type="button" class="exampleVariant" data-organism="mouse" data-variant="X:73080081-73080081:G/A">X:73080081-73080081:G/A</button> <span class="exampleNote">Mecp2 R133C</span>,
                     <button type="button" class="exampleVariant" data-organism="mouse" data-variant="2:105522966-105522966:G/T">2:105522966-105522966:G/T</button> <span class="exampleNote">Pax6 splice donor</span></li>

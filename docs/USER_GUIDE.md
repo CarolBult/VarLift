@@ -35,7 +35,7 @@ While the query runs, a status panel shows **Assessing Variants…** and the ela
 
 ![Status panel while a query runs](images/02-assessing.png)
 
-A single variant usually finishes in a few seconds to a minute. Genes with many mouse alleles take longer. When the query finishes, the panel lists your variants. Click a variant to see its results.
+A single variant usually takes under a minute. Genes with many mouse alleles or ClinVar variants take longer. When the query finishes, the panel lists your variants. Click a variant to see its results. Variants with no coding, splice-site or intronic consequence, such as UTR or intergenic variants, are listed under **Not Evaluated**. Clicking one shows what VEP reports and why it was not compared. For a mouse variant, it also shows any MGI alleles at that position.
 
 ![Results ready panel](images/03-results-ready.png)
 
@@ -54,7 +54,7 @@ The figure shows both directions. The comparison variants differ (mouse alleles 
 | 1. Annotate | Ensembl VEP annotates the variant on the MANE Select transcript (the longest transcript when there is none), whatever the consequence there. A variant that is not coding on MANE Select but is coding on the MANE Plus Clinical transcript is annotated on MANE Plus Clinical instead; for example, variants in MECP2 exon 1 that change only the e2 isoform. VEP reports the consequence, exon or intron number, Pfam domain, amino-acid change and PolyPhen prediction. | Ensembl VEP 116, GRCh38 cache |
 | 2. Check that it can be scored | Coding, splice-site and intronic variants continue. UTR, non-coding-transcript and intergenic variants are reported as **not evaluated**, with the reason. | Sequence Ontology consequence terms |
 | 3. Find the diseases | VarLift finds the variant's ClinVar records (exact position, reference and alternate allele) and converts their conditions to MONDO disease IDs. | ClinVar VCF and variant_summary, MONDO |
-| 4. Collect human phenotypes | The variant's HPO terms come from ClinVar plus the HPO annotations of its diseases. The gene's HPO terms come from HPO's gene-to-phenotype file. | ClinVar, HPO annotations |
+| 4. Collect human phenotypes | The variant's HPO terms are the HPO annotations of the diseases found in step 3, plus any HPO terms ClinVar cites for the variant itself. The gene's HPO terms come from HPO's gene-to-phenotype file. | ClinVar, HPO annotations |
 | 5. Find the mouse ortholog | VarLift looks up the human gene in MGI's human–mouse homology report. | MGI HOM_ProteinCoding.rpt |
 | 6. Find the mouse alleles | VarLift collects every MGI allele of the mouse gene that has genomic coordinates, and annotates each one on every mouse transcript with VEP. | Alliance variant–allele file (MGI data), VEP GRCm39 cache |
 | 7. Add mouse diseases and phenotypes | Each allele gets the diseases it models (Disease Ontology terms converted to MONDO) and its MGI phenotype (MP) annotations. | MGI disease-model and phenotype reports |
@@ -62,14 +62,14 @@ The figure shows both directions. The comparison variants differ (mouse alleles 
 
 ### Mouse variant submitted
 
-| Step | What VarLift does |
-|---|---|
-| 1. Annotate | VEP annotates the variant on the canonical mouse transcript (GRCm39). |
-| 2. Find the human ortholog | From MGI's homology report. |
-| 3. Find candidate human variants | For a coding variant, the mouse residue is mapped through the protein alignment to the human MANE Select transcript. The candidates are the ClinVar variants **within 10 residues of the aligned residue**, whatever the change, plus variants with the **same amino-acid change** anywhere in the gene (for example, any R→C). For a splice-site or intronic variant, the candidates are the ClinVar variants in the **splice region of the equivalent intron** (3 exonic and 20 intronic bases at each end, further on the variant's side if it is deeper), plus SNVs at the **same intron offset** (for example, `+1`) in any intron. ClinVar records of 50 bp or more, such as large deletions, are left out. Each candidate is scored only against the submitted variant it was chosen for. |
-| 4. Annotate and score | Each candidate human variant is annotated with VEP and scored for variant equivalence. |
-| 5. Score gene phenotypes | The MGI phenotypes of all the mouse gene's alleles are pooled into one set and scored against the HPO terms of the human gene (Section 5). The submitted variant may be novel and match no MGI allele, so it has no phenotypes of its own. |
-| 6. Report | The page also lists every MGI allele of the mouse gene in Mouse Allele Coverage, marking the alleles at exactly the submitted position, with their disease models and phenotypes. |
+| Step | What VarLift does | Data used |
+|---|---|---|
+| 1. Annotate | VEP annotates the variant on the canonical mouse transcript (GRCm39), whatever the consequence there. | Ensembl VEP 116, GRCm39 cache |
+| 2. Find the human ortholog | From MGI's homology report. | MGI HOM_ProteinCoding.rpt |
+| 3. Find candidate human variants | For a coding variant, the mouse residue is mapped through the protein alignment to the human MANE Select transcript. The candidates are the ClinVar variants **within 10 residues of the aligned residue**, whatever the change, plus variants with the **same amino-acid change** anywhere in the gene (for example, any R→C). For a splice-site or intronic variant, the candidates are the ClinVar variants in the **splice region of the equivalent intron** (3 exonic and 20 intronic bases at each end, further on the variant's side if it is deeper), plus SNVs at the **same intron offset** (for example, `+1`) in any intron. ClinVar records of 50 bp or more, such as large deletions, are left out. Each candidate is scored only against the submitted variant it was chosen for. | ClinVar variant_summary, human–mouse protein alignment |
+| 4. Annotate and score | Each candidate human variant is annotated with VEP on the MANE Select transcript (or MANE Plus Clinical, as for a human query) and scored for variant equivalence. | Ensembl VEP 116, GRCh38 cache |
+| 5. Score gene phenotypes | The MGI phenotypes of all the mouse gene's alleles are pooled into one set and scored against the HPO terms of the human gene (Section 5). The submitted variant may be novel and match no MGI allele, so it has no phenotypes of its own. | MGI phenotype reports, HPO gene-to-phenotype file |
+| 6. Report | The page also lists every MGI allele of the mouse gene in Mouse Allele Coverage, marking the alleles at exactly the submitted position, with their disease models and phenotypes. | Alliance variant–allele file (MGI data), MGI disease-model report |
 
 ---
 
@@ -84,8 +84,8 @@ The screenshots below come from the human query **ACVR1 R206H** (`2:157774114-15
 ![Submitted Human Variant table](images/04-submitted-variant.png)
 
 1. **Transcript ID**: the transcript VEP annotated. On human queries this is the MANE Select transcript, or the MANE Plus Clinical transcript when the variant is coding there but not on MANE Select (Section 2). Other transcripts are never used, so a splice-site variant on MANE Select stays a splice-site variant even if the same base is coding in another transcript.
-2. **Pfam Domain**: the protein domain the variant falls in, if any. It links to InterPro.
-3. **PolyPhen**: the predicted effect of a missense change. It is shown for reference and is not used in scoring.
+2. **Pfam Domain Name**: the protein domain the variant falls in, if any. It links to InterPro.
+3. **PolyPhen Prediction** and **PolyPhen Score**: the predicted effect of a missense change. It is shown for reference and is not used in scoring.
 4. **Molecular Consequence**: decides which set of scoring criteria applies (Section 4).
 5. **Associated Conditions**: the variant's conditions from ClinVar, each followed by its linked MONDO ID.
 6. **Variant Phenotype Terms**: Human Phenotype Ontology (HPO) terms for this variant: the HPO annotations of its Associated Conditions, plus any HPO terms ClinVar cites for the variant itself. Click to list them. A variant can have terms the gene lacks, because the gene's terms come only from the diseases HPO links to the gene. For example, ClinVar cites Ependymoma (HP:0002888) for ACVR1 R206H, a somatic driver in brain tumors, but HPO links ACVR1 only to fibrodysplasia ossificans progressiva.
@@ -141,9 +141,9 @@ This section shows how many of the gene's mouse alleles VarLift could assess, an
 1. **Scoring Class.** Coding or Splice/Intronic. The class decides which criteria apply.
 2. **Equivalency Tier (1–5).** How equivalent the two variants are, from Tier 1 (identical change) to Tier 5 (different consequence). The tier is a coloured chip on the first line and what it rests on (for example, "Same domain") is on the line below (Section 4). A transcript that is not protein-coding (for example, a nonsense-mediated decay transcript) is marked "not used for the allele's tier".
 3. **Match columns.** A filled circle (match) or an open circle (no match) for each criterion, the evidence behind the tier. A dash means the criterion does not apply, or neither variant has a value for it. A key above the table shows the circles and the tier colours (Tier 1 darkest). In the downloaded results these values are `true`, `false` and `null`.
-4. **Aligned Position.** The mouse residue that aligns with the human residue in a protein alignment. Here human R206 aligns with residue 176 on the shorter transcript, so **AA Position Match** is still `true`. Click it to see all the gene's transcripts aligned.
-   **Local Alignment Identity** is the fraction of the 10 residues on each side that align to identical residues. Below 0.3, about what unrelated proteins give, the aligned position is uncertain.
-5. **Disease Match** (human queries only). `true` when the allele models at least one of the human variant's conditions (same MONDO ID). It is shown beside the tier, not combined with it.
+4. **Aligned Position.** The mouse residue that aligns with the human residue in a protein alignment. Here human R206 aligns with residue 176 on the shorter transcript, so **AA Position Match** is still a match (filled circle). Click it to see all the gene's transcripts aligned.
+   **Local Alignment Identity** is the fraction of the 21 residues centred on the aligned residue (10 on each side) that align to identical residues. Below 0.3, about what unrelated proteins give, the aligned position is uncertain. It is blank when the two variants' residues don't align.
+5. **Disease Match** (human queries only). A filled circle when the allele models at least one of the human variant's conditions (same MONDO ID). It is shown beside the tier, not combined with it.
 
 The screenshot shows four of the 85 rows: tm1Emsh on two transcripts, another R206H knock-in (tm2.1Vlcg), and tm1Mak, a G328V allele. tm1Mak shares the biotype and consequence but not the amino-acid change, the residue or the domain, so it is Tier 4 with open circles for those criteria.
 
@@ -196,8 +196,8 @@ The example below is a Pax6 splice-donor variant (`2:105522966-105522966:G/T`). 
 ![Scoring a mouse splice-site variant](images/11-mouse-query-scoring.png)
 
 1. **Scoring Class** is Splice/Intronic, so the coding criteria are not shown.
-2. **Intron Match** is `true` for c.958+1: the mouse variant is in intron 9 of its transcript and the human variant in intron 11 of the human transcript, but both introns split the coding sequence at the same aligned residue, so they are the same intron.
-3. **Intron Offset Match** is `true`: the candidates are at the same position relative to the exon (`+1`, the first intronic base).
+2. **Intron Match** is a match (filled circle) for c.958+1: the mouse variant is in intron 9 of its transcript and the human variant in intron 11 of the human transcript, but both introns split the coding sequence at the same aligned residue, so they are the same intron.
+3. **Intron Offset Match** is a match: the candidates are at the same position relative to the exon (`+1`, the first intronic base).
 4. **Equivalency Tier** is 1 (same splice site and offset) for the c.958+1 variants and 4 (different intron) for +1 variants in other introns.
 
 #### Gene Phenotype Similarity (mouse queries)
@@ -394,9 +394,11 @@ How often the source resources themselves are released (approximate):
 
 - **Assemblies.** Human coordinates must be GRCh38 and mouse coordinates GRCm39.
 - **Variant types.** Only coding, splice-site and intronic variants are scored. Other variants are reported as not evaluated.
-- **Structural variants.** VarLift does not currently assess structural variants, such as large deletions, duplications, insertions, inversions, translocations or copy-number changes. The input must give the reference and alternate bases, so these cannot be submitted. Mouse alleles of these kinds are not scored either.
+- **Structural variants.** VarLift does not assess structural variants such as large deletions, duplications, inversions, translocations or copy-number changes. Input must spell out the reference and alternate bases, and for mouse queries ClinVar records of 50 bp or more are not used as candidates. Mouse alleles of these kinds are not scored.
+- **One transcript per human variant.** A human variant is assessed on the MANE Select transcript, or on MANE Plus Clinical when it is coding only there. A change that is coding only in some other isoform is assessed by its consequence on MANE Select (for example, intronic), or reported as not evaluated (for example, when it falls in a UTR there).
+- **Associated Conditions come from ClinVar's VCF.** ClinVar's variant_summary file sometimes lists further conditions for the same variant, often somatic tumour types (for ACVR1 R206H, ependymoma and diffuse midline glioma). These are used only when the VCF lists no MONDO-mapped condition, so they usually don't appear and don't contribute phenotype terms.
 - **Mouse alleles without coordinates.** Many knockouts, gene traps and transgenes have no genomic coordinates in MGI, so they cannot be scored. They still appear in the Mouse Allele Coverage table, where clicking "false" under Evaluated shows the reason.
-- **One-to-one orthologs.** Orthologs come from MGI's protein-coding homology report. Genes without a human–mouse ortholog there cannot be mapped.
+- **Orthologs.** Orthologs come from MGI's protein-coding homology report. Genes without a human–mouse ortholog there cannot be mapped.
 - **Disease Match uses exact MONDO IDs.** A mouse model of a closely related disease (a parent or child term in MONDO) does not count as a match.
 - **Phenotype coverage depends on the MP–HPO mappings.** MP terms without a curated HPO mapping cannot contribute. Check **MP Terms Mapped to HPO** before reading a low score as a poor model.
 - **Phenotypes are scored per allele.** MGI phenotypes are annotated to genotypes. VarLift pools all genotypes that carry an allele, including different genetic backgrounds and zygosities.
@@ -411,13 +413,20 @@ How often the source resources themselves are released (approximate):
 |---|---|
 | **Allele (MGI)** | A specific mouse gene variant in MGI, for example Acvr1<sup>tm1Emsh</sup>. It may be engineered or spontaneous. |
 | **Canonical / MANE Select transcript** | The transcript chosen to represent a gene. MANE Select is the human transcript agreed between Ensembl and NCBI. MANE Plus Clinical transcripts are additional human transcripts needed to report some clinical variants. |
+| **ClinVar** | NCBI's public archive of human variants and the conditions submitters report for them. |
+| **Equivalency Tier** | VarLift's 1–5 ranking of how alike two variants' molecular changes are (Section 4). Tier 1 is the identical change at the aligned residue. |
 | **HPO** | Human Phenotype Ontology: standard terms for human clinical features. |
 | **Information content (IC)** | How specific an ontology term is. Rarely used terms have high IC. |
+| **Intron offset** | A variant's distance into the intron from the nearest exon, in HGVS style: +1 is the first intronic base after an exon, −2 the second base before the next exon. |
 | **Lin similarity** | A measure of how alike two ontology terms are, from 0 to 1, based on their most informative shared ancestor. |
+| **MGI** | Mouse Genome Informatics, the host site for the Mouse Genome Database (MGD), which is the authoritative source of mouse phenotypes and human disease model annotations. |
 | **MONDO** | Mondo Disease Ontology. It unifies disease IDs from OMIM, Orphanet, the Disease Ontology and others. |
 | **MP** | Mammalian Phenotype Ontology: standard terms for mouse phenotypes, used by MGI. |
-| **Ortholog** | The corresponding gene in another species, descended from a common ancestral gene. |
+| **NMD transcript** | A transcript that VEP marks as a likely target of nonsense-mediated decay. It is still scored, but doesn't set an allele's Best Tier. |
+| **Ortholog** | The corresponding gene in another species, descended from a single gene in their last common ancestor. |
+| **Pfam clan** | A group of related Pfam families that share an evolutionary origin. VarLift's Domain Match counts two domains in the same clan as matching. |
 | **Pfam domain** | A conserved protein domain family, as classified by Pfam/InterPro. |
+| **Scoring class** | Coding or Splice/Intronic, set by the submitted variant's VEP consequence. It decides which criteria apply (Section 4). |
 | **SKOS mapping** | A standard way to describe how two terms relate: exact, narrow, broad, close or related match. |
 | **SSSOM** | Simple Standard for Sharing Ontological Mappings: the file format of the MP–HPO mappings. |
 | **VEP** | Ensembl Variant Effect Predictor. It annotates a variant's consequences on genes and transcripts. |

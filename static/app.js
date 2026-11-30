@@ -98,7 +98,7 @@ function showStatus(variantCount) {
     document.getElementById('layoutOutput').style.display = 'none';
 
     document.getElementById('statusText').textContent =
-        `Mapping ${variantCount} ${variantCount === 1 ? 'variant' : 'variants'} with Ensembl VEP, ClinVar and MGI. ` +
+        `Assessing ${variantCount} ${variantCount === 1 ? 'variant' : 'variants'} with Ensembl VEP, ClinVar and MGI. ` +
         'This can take a minute or more for genes with many alleles or ClinVar variants.';
     elapsed.textContent = '0:00';
     panel.hidden = false;
@@ -199,7 +199,7 @@ function buildSidebar(data) {
     // Create sidebar buttons
     queryVariants.forEach(row => addButton(row['Name'], () => renderTables(row['Name'], row['Gene Symbol'])));
 
-    // Variants without an amino-acid change get their own group
+    // Variants with no coding, splice-site or intronic consequence get their own group
     const unevaluatedNames = [...new Set(unevaluated.map(row => row['Input Name']))];
     if (unevaluatedNames.length > 0) {
         sidebar.insertAdjacentHTML('beforeend', '<h3>Not Evaluated:</h3>');
@@ -1423,7 +1423,7 @@ const INFO = {
                 <dt>Genome Location</dt><dd>Chromosome, position and change, as submitted.</dd>
                 <dt>Transcript ID, Exon / Intron</dt><dd>The transcript VEP annotated and where the variant falls in it.</dd>
                 <dt>Pfam Domain Name</dt><dd>The protein domain the variant is in, with its linked Pfam ID.</dd>
-                <dt>PolyPhen</dt><dd>The predicted effect of a missense change. Shown for reference; not used in scoring.</dd>
+                <dt>PolyPhen Prediction, PolyPhen Score</dt><dd>The predicted effect of a missense change. Shown for reference; not used in scoring.</dd>
                 <dt>Molecular Consequence</dt><dd>VEP's consequence. It decides the scoring class (Coding or Splice/Intronic).</dd>
                 <dt>Sequence Change, Amino Acid Change</dt><dd>The codon and amino-acid change on this transcript.</dd>
                 ${human ? `
@@ -1469,8 +1469,8 @@ const INFO = {
            plus variants with the <strong>same amino-acid change</strong> anywhere in the gene (for example, any R&rarr;C). For a
            splice-site or intronic variant, they are the variants in the <strong>splice region of the equivalent intron</strong>
            (3 exonic and 20 intronic bases at each end), plus SNVs at the <strong>same intron offset</strong> (for example, +1)
-           in any intron. ClinVar records of 50 bp or more, such as large deletions, are not included. Each candidate has one
-           row per human transcript.</p>
+           in any intron. ClinVar records of 50 bp or more, such as large deletions, are not included. Each candidate is shown
+           on the human MANE Select transcript (or MANE Plus Clinical, when the variant is coding only there).</p>
         <dl>
             <dt>Name</dt><dd>The ClinVar variant name (HGVS).</dd>
             <dt>Align</dt><dd>Opens a codon-by-codon alignment of this transcript with the mouse transcript around the variant, with Pfam domains marked.</dd>
@@ -1491,7 +1491,7 @@ const INFO = {
                 <dt>${human ? 'Allele Symbol' : 'Name'}</dt>
                 <dd>The ${human ? 'mouse allele (linked to MGI)' : 'human ClinVar variant'} being compared. Its rows are grouped together.</dd>
                 <dt>Transcript ID</dt>
-                <dd>The ${human ? 'mouse' : 'human'} transcript the comparison is made on. A variant is compared on every transcript it falls in.</dd>
+                <dd>The ${human ? 'mouse' : 'human'} transcript the comparison is made on. ${human ? 'An allele is compared on every mouse transcript it falls in.' : 'Human variants are compared on the MANE Select transcript (or MANE Plus Clinical, when the variant is coding only there).'}</dd>
                 <dt>Query Transcript ID</dt>
                 <dd>The transcript of the submitted variant (shown only when it falls in more than one).</dd>
                 <dt>Scoring Class</dt>
@@ -1514,9 +1514,9 @@ const INFO = {
                 <dt>Aligned Position</dt>
                 <dd>The residue that aligns with the submitted variant's residue. Click it to see all of the gene's transcripts aligned.</dd>
                 <dt>Local Alignment Identity</dt>
-                <dd>The fraction of the 10 residues on each side that align to identical residues. Below 0.3 the aligned position is uncertain.</dd>
+                <dd>The fraction of the 21 residues centred on the aligned residue (10 on each side) that align to identical residues. Below 0.3, about what unrelated proteins give, the aligned position is uncertain. Blank when the two variants' residues don't align.</dd>
                 ${human ? `<dt>Disease Match</dt>
-                <dd><code>true</code> when the allele models at least one of the human variant's conditions (same MONDO ID). Shown beside the tier, not part of it.</dd>` : ''}
+                <dd>A filled circle when the allele models at least one of the human variant's conditions (same MONDO ID). Shown beside the tier, not part of it.</dd>` : ''}
             </dl>
 
             <h4>Tiers</h4>
@@ -1692,6 +1692,8 @@ const DISPLAY_NAMES = {
     'Exon Rank': 'Exon',
     'Intron Rank': 'Intron',
     'Amino Acids': 'Amino Acid Change',
+    'Polyphen Prediction': 'PolyPhen Prediction',
+    'Polyphen Score': 'PolyPhen Score',
 };
 
 // Variant row for display: columns renamed as in DISPLAY_NAMES, and each disease

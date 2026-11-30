@@ -5,7 +5,7 @@ The VarLift project is a tool providing a novel pipeline to identify equivalent 
 
 
 ## Abstract
-VarLift facilitates cross-species identification of equivalent single and multi-nucleotide genetic variants in protein coding sequences of orthologous genes. The tools is intended for two primary groups of users: (1) clinicians with human variant data of unknown phenotype or disease relevance who want to discover if there are equivalent variants in the laboratory mouse and what phenotype or disease annotations are associated with the mouse variants, and (2) researchers who have identified novel sequence variants in protein coding sequences of laboratory mice with abnormal phenotypes and want to determine if an equivalent variant exists in an orthologous human gene. VarLift integrates multiple authoritative resources into a unified pipeline, providing a reproducible framework for cross-species identification of equivalent sequence variants. Variant equivalence is measured by conservation of the variant’s molecular consequence, the position in the protein impacted by the sequence variant, the similarity of the amino acid change, the conservation of the protein domain in which the amino acid change occurs.
+VarLift facilitates cross-species identification of equivalent single and multi-nucleotide genetic variants in protein-coding sequences, splice sites and introns of orthologous genes. The tool is intended for two primary groups of users: (1) clinicians with human variant data of unknown phenotype or disease relevance who want to discover if there are equivalent variants in the laboratory mouse and what phenotype or disease annotations are associated with the mouse variants, and (2) researchers who have identified novel sequence variants in protein coding sequences of laboratory mice with abnormal phenotypes and want to determine if an equivalent variant exists in an orthologous human gene. VarLift integrates multiple authoritative resources into a unified pipeline, providing a reproducible framework for cross-species identification of equivalent sequence variants. Coding variants are compared by their molecular consequence, the aligned protein position they affect, the amino-acid change, and the Pfam domain (or domain clan) they fall in; splice-site and intronic variants by the equivalent intron and the distance from the exon boundary.
 
 
 ## Background
@@ -14,7 +14,7 @@ Genome sequencing has become increasingly prevalent in clinical and research set
 
 ## Instructions
 ### Prerequisites
-1. macOS, Linux, or Windows: VarLift was created for macOS and also runs on Linux and on Windows through WSL2. On Windows, follow [WINDOWS.md](WINDOWS.md) in place of the Lima steps below.
+1. macOS, Linux, or Windows: VarLift was created for macOS and also runs on Linux and on Windows through WSL2. On Linux or Windows (WSL2), follow [WINDOWS.md](WINDOWS.md) in place of the Lima steps below; its steps apply to any Linux system.
 
 2. Homebrew: Used to download Lima
 
