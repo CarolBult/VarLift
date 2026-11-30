@@ -2,7 +2,19 @@ import re
 import pandas as pd
 
 from app.clinvar_summary import variants_for_genes
-from app.variant_scoring import scoring_class, SPLICE
+from app.variant_scoring import scoring_class, SPLICE, TRUNCATION_WINDOW, _coding_junctions, _intron_number, config
+from app.protein_alignment import homologous_position, SequenceUnavailable
+from app.gene_util import human_gene_pqt
+
+
+# ClinVar records this long or longer (large deletions, copy-number changes) overlap every
+# window, so they are left out of the positional candidates
+LARGE_VARIANT_BP = 50
+
+# The splice region at each end of an intron: exonic bases, and intronic bases (reaching
+# further into the intron when the mouse variant is deeper)
+SPLICE_REGION_EXONIC = 3
+SPLICE_REGION_INTRONIC = 20
 
 
 def process_batch_query(input):
@@ -65,9 +77,120 @@ def prepare_submission(variants):
     return variants, submission_HGVS_map
 
 
-def process_human_fetch(hum_gene_df, mouse_protein_df, gene_input_df):
+def _cds_intervals(exons, c_from, c_to):
+    '''Genomic intervals covering coding bases c_from..c_to of one transcript (its exon rows).'''
+    out = []
+    for e in exons[exons['cds_start'].notna()].itertuples():
+        lo, hi = max(c_from, e.cds_start), min(c_to, e.cds_end)
+        if lo > hi:
+            continue
+        if e.strand == '+':
+            out.append((e.start + (lo - e.cds_start), e.start + (hi - e.cds_start)))
+        else:
+            out.append((e.end - (hi - e.cds_start), e.end - (lo - e.cds_start)))
+    return out
 
+
+def _splice_intervals(exons, rank, offset):
+    '''
+    Genomic intervals of the splice region at both ends of intron `rank` (its exon rows).
+    The region on the mouse variant's side reaches past the variant's own offset.
+    '''
+    g = exons.set_index('rank')
+    if rank not in g.index or rank + 1 not in g.index:
+        return []
+    try:
+        off = int(offset)
+    except (TypeError, ValueError):
+        off = 0
+    donor_depth = max(SPLICE_REGION_INTRONIC, off + SPLICE_REGION_INTRONIC // 2)
+    acceptor_depth = max(SPLICE_REGION_INTRONIC, -off + SPLICE_REGION_INTRONIC // 2)
+    ex = SPLICE_REGION_EXONIC - 1
+    before, after = g.loc[rank], g.loc[rank + 1]
+    if before['strand'] == '+':
+        return [(before['end'] - ex, before['end'] + donor_depth), (after['start'] - acceptor_depth, after['start'] + ex)]
+    return [(before['start'] - donor_depth, before['start'] + ex), (after['end'] - ex, after['end'] + acceptor_depth)]
+
+
+def _equivalent_intron(m_tx, m_rank, h_tx):
+    '''
+    The human intron equivalent to intron m_rank of mouse transcript m_tx: the one that splits
+    the coding sequence at the aligned residue (within one) with the same codon phase, as in
+    the Intron Match criterion. Introns outside the coding sequence fall back to their number.
+    '''
+    mj = (_coding_junctions([m_tx], 'mouse') or {}).get(m_tx, {}).get(m_rank)
+    if mj is None:
+        return m_rank
+    hj = (_coding_junctions([h_tx], 'human') or {}).get(h_tx, {})
+    try:
+        aligned = homologous_position(m_tx, 'mouse', h_tx, 'human', (mj - 1) // 3 + 1)
+    except SequenceUnavailable:
+        return None
+    if aligned is None:
+        return None
+    return next((r for r, j in hj.items() if j % 3 == mj % 3 and abs((j - 1) // 3 + 1 - aligned) <= 1), None)
+
+
+def _positional_candidates(variant_summary, mouse_rows):
+    '''
+    ClinVar variants near the position equivalent to each mouse variant, on the human gene's
+    canonical (MANE Select) transcript: for coding variants, within TRUNCATION_WINDOW residues
+    of the aligned residue; for splice-site and intronic variants, in the splice region of the
+    equivalent intron. Records of LARGE_VARIANT_BP or more are left out.
+    '''
+    small = variant_summary[(variant_summary['Stop'] - variant_summary['Start']) < LARGE_VARIANT_BP]
+    canonical = dict(zip(human_gene_pqt['Name'], human_gene_pqt['canonical_transcript']))
+    h_txs = [canonical[g] for g in mouse_rows['Hum_Gene'].unique() if pd.notna(canonical.get(g))]
+    exons = pd.read_parquet(config['paths']['human_exon_pqt'], filters=[('transcript_id', 'in', h_txs)])
+    exons = {t: g for t, g in exons.groupby('transcript_id')}
+
+    found = []
+    for row in mouse_rows.itertuples():
+        h_tx = canonical.get(row.Hum_Gene)
+        m_tx = getattr(row, 'Transcript_ID', None)
+        if pd.isna(h_tx) or h_tx not in exons or pd.isna(m_tx):
+            continue
+        intervals = []
+        if scoring_class(row.Molecular_Consequence) == SPLICE:
+            m_rank = _intron_number(row.Intron_Rank)
+            h_rank = _equivalent_intron(m_tx, m_rank, h_tx) if m_rank is not None else None
+            if h_rank is not None:
+                intervals = _splice_intervals(exons[h_tx], h_rank, row.Intron_Offset)
+        elif pd.notna(row.protein_start):
+            try:
+                aligned = homologous_position(m_tx, 'mouse', h_tx, 'human', int(row.protein_start))
+            except SequenceUnavailable:
+                aligned = None
+            if aligned is not None:
+                intervals = _cds_intervals(exons[h_tx], (aligned - TRUNCATION_WINDOW - 1) * 3 + 1,
+                                           (aligned + TRUNCATION_WINDOW) * 3)
+        if not intervals:
+            continue
+        gene = small[small['GeneSymbol'] == row.Hum_Gene]
+        hit = pd.Series(False, index=gene.index)
+        for lo, hi in intervals:
+            hit |= (gene['Start'] <= hi) & (gene['Stop'] >= lo)
+        found.append(gene[hit].assign(**{'Hum Gene': row.Hum_Gene, 'Input Name': row.Input_Name}))
+
+    return (pd.concat(found, ignore_index=True) if found
+            else pd.DataFrame(columns=list(variant_summary.columns) + ['Hum Gene', 'Input Name']))
+
+
+def process_human_fetch(hum_gene_df, mouse_protein_df, gene_input_df):
+    '''
+    ClinVar candidates for each mouse variant in the human homolog:
+      - variants with the same amino-acid change anywhere in the gene (coding), or SNVs the
+        same distance into an intron (splice-site and intronic);
+      - variants near the equivalent position (see _positional_candidates), whatever the change.
+    'Candidate For' lists the submitted variants (Input Name) each candidate was chosen for.
+
+    Returns:
+        tuple. Candidate variants (with VCF-style Chromosome, Start, Stop, Ref, Alt for VEP and
+        the ClinVar lookup) and their ClinVar phenotypes.
+    '''
     merged_df = mouse_protein_df.merge(gene_input_df, left_on='Gene Symbol', right_on='Mus Gene')
+    # The gene join pairs each mouse row with every variant in its gene; keep its own
+    merged_df = merged_df[merged_df['Name'] == merged_df['Input Name']]
 
     # Only the homologous genes' rows can match the merge below
     variant_summary_grch38 = variants_for_genes(merged_df['Hum Gene'].unique().tolist())
@@ -76,7 +199,7 @@ def process_human_fetch(hum_gene_df, mouse_protein_df, gene_input_df):
 
     # Coding variants match ClinVar variants with the same amino-acid change
     coding_matches = variant_summary_grch38.merge(
-        merged_df.loc[~splice, ['Hum Gene', 'refAA', 'varAA']],
+        merged_df.loc[~splice, ['Hum Gene', 'refAA', 'varAA', 'Input Name']].drop_duplicates(),
         left_on=['GeneSymbol', 'refAA', 'varAA'],
         right_on=['Hum Gene', 'refAA', 'varAA'],
         how='inner'
@@ -85,34 +208,45 @@ def process_human_fetch(hum_gene_df, mouse_protein_df, gene_input_df):
     # Splice-site and intronic variants match ClinVar SNVs the same distance into an intron (c.123+5G>A)
     intron_offset = variant_summary_grch38['Name'].str.extract(r'c\.[-*]?\d+([+-]\d+)[ACGT]>[ACGT]', expand=False)
     intronic_matches = variant_summary_grch38.assign(**{'Intron Offset': intron_offset}).merge(
-        merged_df.loc[splice, ['Hum Gene', 'Intron Offset']].dropna().drop_duplicates(),
+        merged_df.loc[splice, ['Hum Gene', 'Intron Offset', 'Input Name']].dropna().drop_duplicates(),
         left_on=['GeneSymbol', 'Intron Offset'],
         right_on=['Hum Gene', 'Intron Offset'],
         how='inner'
     ).drop(columns='Intron Offset')
 
-    homologous_variants = pd.concat([coding_matches, intronic_matches], ignore_index=True)
+    # Variants near the equivalent position, whatever the change (column names without
+    # spaces, so the rows can be read as named tuples)
+    positional = _positional_candidates(
+        variant_summary_grch38, merged_df.rename(columns=lambda c: c.replace(' ', '_')))
+
+    # One row per candidate, listing the submitted variants it was chosen for ('Candidate For'),
+    # so each submitted variant is only scored against its own candidates
+    homologous_variants = pd.concat([coding_matches, intronic_matches, positional], ignore_index=True)
+    candidate_for = homologous_variants.groupby(['AlleleID', 'Hum Gene'])['Input Name'].agg(lambda s: sorted(set(s)))
+    homologous_variants = (homologous_variants.drop(columns='Input Name')
+                           .drop_duplicates(subset=['AlleleID', 'Hum Gene'])
+                           .merge(candidate_for.rename('Candidate For').reset_index(), on=['AlleleID', 'Hum Gene']))
 
     homologous_variants = homologous_variants.merge(
-        hum_gene_df[['Gene Symbol', 'Strand']],
+        hum_gene_df[['Gene Symbol']],
         left_on=['GeneSymbol'],
         right_on=['Gene Symbol'],
         how='inner'
     )
 
-    genomic_pattern = re.compile(r'(?i)\b[crgm]\.\d+(?:[_+-]\d+)?(?P<ref>[ACGT])>(?P<alt>[ACGT])')
-
-    # Extract REF/ALT as new columns
-    homologous_variants[['Ref', 'Alt']] = homologous_variants['Name'].str.extract(genomic_pattern)
-    homologous_variants.drop(columns=['ReferenceAllele', 'AlternateAllele'], inplace=True)
-
-
-    # Map alleles to correct strand
-    compliment_map = {'A':'T', 'T':'A', 'C':'G', 'G':'C'}
-    mask = homologous_variants['Strand'] == '-'
-
-    homologous_variants.loc[mask, 'Ref'] = (homologous_variants.loc[mask, 'Ref'].map(compliment_map))
-    homologous_variants.loc[mask, 'Alt'] = (homologous_variants.loc[mask, 'Alt'].map(compliment_map))
+    # VCF-style position and alleles (forward strand, indels with their anchor base), as VEP and
+    # the ClinVar VCF lookup expect; records without them can't be annotated
+    vcf_ok = ((homologous_variants['PositionVCF'] > 0)
+              & homologous_variants['ReferenceAlleleVCF'].astype(str).str.fullmatch('[ACGTN]+')
+              & homologous_variants['AlternateAlleleVCF'].astype(str).str.fullmatch('[ACGTN]+'))
+    homologous_variants = homologous_variants[vcf_ok].copy()
+    homologous_variants['Start'] = homologous_variants['PositionVCF'].astype(int)
+    homologous_variants['Ref'] = homologous_variants['ReferenceAlleleVCF']
+    homologous_variants['Alt'] = homologous_variants['AlternateAlleleVCF']
+    homologous_variants['Stop'] = homologous_variants['Start'] + homologous_variants['Ref'].str.len() - 1
+    homologous_variants = homologous_variants.drop(columns=['ReferenceAllele', 'AlternateAllele', 'PositionVCF',
+                                                            'ReferenceAlleleVCF', 'AlternateAlleleVCF'])
+    homologous_variants = homologous_variants.reset_index(drop=True)
 
 
     # Extract phenotypes

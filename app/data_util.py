@@ -106,8 +106,14 @@ def parse_ensembl_gff3(gff3_path, species):
         species. str. 'human' or 'mouse'.
     '''
     cols = ['seqid','source','type','start','end','score','strand','phase','attributes'] # Current gff3 formatting
-    gene_df = pd.read_csv(gff3_path, sep='\t', comment='#', compression='gzip', header=None, names=cols, low_memory=False)
-    gene_df = gene_df[(gene_df['type'] == 'gene')]
+    gff_df = pd.read_csv(gff3_path, sep='\t', comment='#', compression='gzip', header=None, names=cols, low_memory=False)
+    gene_df = gff_df[(gff_df['type'] == 'gene')].copy()
+
+    # Each gene's Ensembl canonical transcript (the MANE Select transcript for human genes that have one).
+    # Mouse queries map the submitted residue onto it to choose ClinVar candidates.
+    canonical = gff_df.loc[gff_df['attributes'].str.contains('Ensembl_canonical', na=False), 'attributes'] \
+        .str.extract(r'^ID=transcript:([^;]+);Parent=gene:([^;]+)').dropna()
+    del gff_df
 
     # Extract fields using regex
     gene_df['Name'] = gene_df['attributes'].str.extract(r'Name=([^;]+)')
@@ -116,9 +122,11 @@ def parse_ensembl_gff3(gff3_path, species):
     #gene_df['description'] = gene_df['attributes'].str.extract(r'description=([^;]+)')
     gene_df['biotype'] = gene_df['attributes'].str.extract(r'biotype=([^;]+)')
     gene_df['gene_id'] = gene_df['attributes'].str.extract(r'ID=gene:([^;]+)')
+    gene_df['canonical_transcript'] = gene_df['gene_id'].map(dict(zip(canonical[1], canonical[0])))
 
     # Keep only needed columns
-    gene_df = gene_df[['Name', 'description', 'biotype', 'seqid', 'start', 'end', 'strand', 'gene_id']]
+    gene_df = gene_df[['Name', 'description', 'biotype', 'seqid', 'start', 'end', 'strand', 'gene_id',
+                       'canonical_transcript']]
 
     gene_df.to_parquet(config['paths'][f'{species}_gene_pqt'])
 
@@ -284,7 +292,8 @@ def parse_ncbi_variant_summary(summary_path, output_path):
     cols = ['#AlleleID', 'Type', 'Name', 'GeneSymbol', 'HGNC_ID', 
         'ClinSigSimple', 'PhenotypeIDS', 'PhenotypeList', 
         'Assembly', 'Chromosome', 'Start', 'Stop', 
-        'ReferenceAllele', 'AlternateAllele']
+        'ReferenceAllele', 'AlternateAllele',
+        'PositionVCF', 'ReferenceAlleleVCF', 'AlternateAlleleVCF']
 
     var = pd.read_csv(summary_path, sep='\t', usecols=cols)
 

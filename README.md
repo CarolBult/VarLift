@@ -107,7 +107,7 @@ These variants exercise the main paths through VarLift and are useful for checki
 | `X:154030948-154030948:G/A` | Human | MECP2 R306\* (Rett syndrome) | A stop-gained variant: Tier 1 and Tier 2 alleles, and many alleles that are a different consequence (Tier 5) |
 | `7:140753336-140753336:A/T` | Human | BRAF V600E | Three Tier 1 alleles; ClinVar lists many cancer conditions |
 | `12:112477719-112477719:A/G` | Human | PTPN11 N308D (Noonan syndrome) | One Tier 1 allele among alleles at other residues of the same domain (Tier 3) |
-| `X:73080081-73080081:G/A` | Mouse | Mecp2 R133C | Mouse query: nine ClinVar R>C candidates, of which only human R145C is at the aligned residue (Tier 1); pooled gene phenotype score |
+| `X:73080081-73080081:G/A` | Mouse | Mecp2 R133C | Mouse query: ClinVar candidates within 10 residues of the aligned human residue plus R>C changes elsewhere in MECP2; human R145C is the Tier 1 match; pooled gene phenotype score |
 | `2:105522966-105522966:G/T` | Mouse | Pax6 splice donor | Splice/Intronic scoring class: Intron and Intron Offset Match |
 
 The web page also offers some of these as clickable examples above the search field.

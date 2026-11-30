@@ -263,11 +263,9 @@ function renderTables(name, gene) {
         queryGenes = window.fullJSON.query_genes.filter(row => row['Gene Symbol'] === gene);
         queryProteins = window.fullJSON.query_variants.filter(row => row['Name'] === name);
         outputGenes = window.fullJSON.output_genes.filter(row => row['Gene Symbol'] === homolog);
-        // Coding variants match by amino-acid change, splice-site and intronic variants by intron offset
+        // The ClinVar candidates chosen for this variant (same change, or near the equivalent position)
         outputProteins = window.fullJSON.output_variants.filter(row => row['Gene Symbol'] === homolog
-                                                                        && queryProteins.some(r => r['Intron Offset']
-                                                                            ? r['Intron Offset'] === row['Intron Offset']
-                                                                            : r.refAA === row.refAA && r.varAA === row.varAA));
+                                                                        && (row['Candidate For'] || []).includes(name));
         scores = window.fullJSON.scores.filter(row => row['Input Name'] === name);
         phenotypes = window.fullJSON.phenotypes.filter(row => outputProteins.some(r => r.Name === row.Name));
 
@@ -358,6 +356,7 @@ function renderTables(name, gene) {
     const outputHiddenCols = [
                     'Submission',
                     'Input Name',
+                    'Candidate For',
                     'Gene Symbol',
                     'Biotype',
                     'refAA',
@@ -1462,10 +1461,13 @@ const INFO = {
             <dt>Associated Diseases</dt><dd>The diseases MGI curates the allele as a model of, with their MONDO IDs.</dd>
         </dl>
         <p>Alleles without coordinates, or whose consequence can't be scored, are not listed here; see Mouse Allele Coverage.</p>` : `
-        <p>Candidate human variants from ClinVar in the human ortholog. Coding variants are candidates when they make the
-           <strong>same amino-acid change</strong> (for example, any R&rarr;C); splice-site and intronic variants when they are
-           at the <strong>same intron offset</strong> (for example, +1). Whether a candidate is at the equivalent position is
-           tested in the Variant Equivalency Scoring table. Each candidate has one row per human transcript.</p>
+        <p>Candidate human variants from ClinVar in the human ortholog. For a coding variant, the candidates are the ClinVar
+           variants <strong>within 10 residues of the aligned residue</strong> on the MANE Select transcript, whatever the change,
+           plus variants with the <strong>same amino-acid change</strong> anywhere in the gene (for example, any R&rarr;C). For a
+           splice-site or intronic variant, they are the variants in the <strong>splice region of the equivalent intron</strong>
+           (3 exonic and 20 intronic bases at each end), plus SNVs at the <strong>same intron offset</strong> (for example, +1)
+           in any intron. ClinVar records of 50 bp or more, such as large deletions, are not included. Each candidate has one
+           row per human transcript.</p>
         <dl>
             <dt>Name</dt><dd>The ClinVar variant name (HGVS).</dd>
             <dt>Align</dt><dd>Opens a codon-by-codon alignment of this transcript with the mouse transcript around the variant, with Pfam domains marked.</dd>
@@ -1526,8 +1528,7 @@ const INFO = {
                 </tbody>
             </table>
             <p>The tiers are checked in order and the first that applies is used. An identical amino-acid change counts only at
-               the equivalent residue (Tier 1); the same change at a different residue is usually Tier 3 or 4.${human ? '' : ` Coding
-               candidate human variants are chosen by the same amino-acid change, so their AA Match is usually <code>true</code> at every tier.`}</p>
+               the equivalent residue (Tier 1); the same change at a different residue is usually Tier 3 or 4.</p>
             <p>${human ? 'Alleles' : 'Variants'} are ordered by their best tier on a protein-coding transcript${human ? ', then by Disease Match' : ''}.
                See the <a href="/help#4-how-variant-equivalence-is-scored" target="_blank">User Guide</a> for details.</p>`;
     },

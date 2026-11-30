@@ -709,6 +709,10 @@ def hvar_fetch(mouse_prt_df, input_mapping_df, assembly='GRCh38'):
     # Clean VEP output
     hum_protein_df = prepare_vep_output(variant_vep)
 
+    # The submitted mouse variants each candidate was chosen for
+    candidate_for = homologous_variants.groupby('Name')['Candidate For'].agg(lambda s: sorted({n for names in s for n in names}))
+    hum_protein_df['Candidate For'] = hum_protein_df['Name'].map(candidate_for)
+
 
     # Disease Associations
     disease_df = assign_clinvar(variants)
@@ -752,6 +756,11 @@ def mvar_query_score(mouse_prt_df, hum_prt_df, gene_inputs):
 
     expanded_df = gene_inputs.merge(hum_prt_df, left_on='Hum Gene', right_on='Gene Symbol', suffixes=('', '_human'))
     expanded_df = expanded_df.merge(mouse_prt_df, left_on='Input Name', right_on='Name', suffixes=('', '_mouse'))
+
+    # Each submitted variant is only compared with the candidates chosen for it
+    if 'Candidate For' in expanded_df.columns:
+        expanded_df = expanded_df[[isinstance(c, list) and n in c
+                                   for n, c in zip(expanded_df['Input Name'], expanded_df['Candidate For'])]]
 
     score_df = pd.DataFrame()
     score_df['Input Name'] = expanded_df['Input Name']

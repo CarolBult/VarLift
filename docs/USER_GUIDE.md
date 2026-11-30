@@ -2,7 +2,7 @@
 
 VarLift asks one question about a genetic variant: **is there an equivalent variant in the other species, and how closely does it match?**
 
-Submit a human variant and VarLift finds the mouse alleles in the orthologous gene, scores how closely each one matches your variant at the sequence level, and scores how well each mouse model's phenotypes reproduce the human disease. Submit a mouse variant and VarLift finds human ClinVar variants that make the equivalent change in the orthologous human gene, and scores how well the mouse gene's known phenotypes, pooled across all its alleles, match the human gene's.
+Submit a human variant and VarLift finds the mouse alleles in the orthologous gene, scores how closely each one matches your variant at the sequence level, and scores how well each mouse model's phenotypes reproduce the human disease. Submit a mouse variant and VarLift finds human ClinVar variants at and around the equivalent position in the orthologous human gene, and the same change elsewhere in it, scores how closely each one matches, and scores how well the mouse gene's known phenotypes, pooled across all its alleles, match the human gene's.
 
 This guide explains how to submit variants, how each part of the results page is built, how the scores are calculated, and where the underlying data come from.
 
@@ -66,7 +66,7 @@ The figure shows both directions. The comparison variants differ (mouse alleles 
 |---|---|
 | 1. Annotate | VEP annotates the variant on the canonical mouse transcript (GRCm39). |
 | 2. Find the human ortholog | From MGI's homology report. |
-| 3. Find candidate human variants | Coding variants are matched to ClinVar variants in the human gene with the **same amino-acid change** (for example, any R→C). Splice-site and intronic variants are matched to ClinVar SNVs at the **same intron offset** (for example, `+1`). Whether each candidate is at the equivalent position is then tested during scoring. |
+| 3. Find candidate human variants | For a coding variant, the mouse residue is mapped through the protein alignment to the human MANE Select transcript. The candidates are the ClinVar variants **within 10 residues of the aligned residue**, whatever the change, plus variants with the **same amino-acid change** anywhere in the gene (for example, any R→C). For a splice-site or intronic variant, the candidates are the ClinVar variants in the **splice region of the equivalent intron** (3 exonic and 20 intronic bases at each end, further on the variant's side if it is deeper), plus SNVs at the **same intron offset** (for example, `+1`) in any intron. ClinVar records of 50 bp or more, such as large deletions, are left out. Each candidate is scored only against the submitted variant it was chosen for. |
 | 4. Annotate and score | Each candidate human variant is annotated with VEP and scored for variant equivalence. |
 | 5. Score gene phenotypes | The MGI phenotypes of all the mouse gene's alleles are pooled into one set and scored against the HPO terms of the human gene (Section 5). The submitted variant may be novel and match no MGI allele, so it has no phenotypes of its own. |
 | 6. Report | The page also lists every MGI allele of the mouse gene in Mouse Allele Coverage, marking the alleles at exactly the submitted position, with their disease models and phenotypes. |
@@ -250,7 +250,7 @@ Each variant pair is placed in a tier according to what it shares, so a tier mea
 | 4 | **Same consequence**: elsewhere in the protein. The amino-acid change may or may not be the same; see AA Match | **Different intron**: both splice or intronic, in introns that are not equivalent |
 | 5 | **Different consequence** | **Different consequence** |
 
-The tiers are checked in order and the first that applies is used. An identical amino-acid change counts only at the equivalent residue (Tier 1); the same change at a different residue is usually Tier 3 or 4. For mouse queries, coding candidate human variants are chosen by the same amino-acid change, so their AA Match is usually `true` at every tier.
+The tiers are checked in order and the first that applies is used. An identical amino-acid change counts only at the equivalent residue (Tier 1); the same change at a different residue is usually Tier 3 or 4.
 
 A domain is not required for Tier 1: many disease variants lie outside Pfam domains, and an identical change at a well-aligned residue is equally equivalent there. Instead, Tier 1 requires the alignment around the residue to be reliable: at least 30% of the 10 residues on each side must align to identical residues (human–mouse orthologs are usually above 80%; unrelated proteins average about 14%). Otherwise the label reads "alignment uncertain" and the pair is Tier 2.
 
