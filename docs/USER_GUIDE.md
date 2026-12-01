@@ -193,6 +193,8 @@ Rows shaded green have a similarity of 0.5 or more (darker for identical terms).
 
 For a submitted mouse variant, the page shows **Human Variants Evaluated** (the candidate ClinVar variants) and scores each one. **Disease Match** is a filled circle when the ClinVar variant has at least one of the diseases modelled by the MGI alleles with the submitted change (same MONDO ID); when no MGI allele has the change, or its alleles model no disease, the column is not shown. Candidates are ordered by their best tier, then by Disease Match. The per-allele Phenotype Similarity is not calculated. The page instead shows the Mouse Allele Coverage of the submitted gene, **Phenotype Similarity** (compared at the gene level), and **Human Phenotypes**.
 
+Above the Human Variants Evaluated table, a summary line says how many ClinVar variants the human gene has, how many were evaluated as candidates, and what kinds of variant the rest are. For Mecp2 R133C: ClinVar lists 2,203 variants in MECP2, and 83 were evaluated; of the other 2,120, 500 are stop gained or frameshift, 709 missense, 223 large (50 bp or more), and so on. The kinds are read from the ClinVar variant names (HGVS), not from VEP. Variants that were not evaluated may still be equivalent in a broader sense, most often the same consequence elsewhere in the protein (Tier 4); a link opens all of the gene's variants in ClinVar.
+
 The example below is a Pax6 splice-donor variant (`2:105522966-105522966:G/T`). It shows the Splice/Intronic scoring class. The screenshot shows only the 19 candidates that change the +1 G (of 38 in all):
 
 ![Scoring a mouse splice-site variant](images/11-mouse-query-scoring.png)

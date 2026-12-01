@@ -169,6 +169,7 @@ The web app returns one JSON object per search, which **Download All Results** s
 | `phenotypes` | MGI phenotypes of the compared alleles (human queries), or ClinVar HPO phenotypes of the candidates (mouse queries) |
 | `phenotype_similarity` | Phenotype similarity scores with the term-by-term mapping behind each (below) |
 | `allele_coverage` | Every MGI allele of the mouse gene, whether it could be evaluated (and why not), its phenotypes and disease models |
+| `clinvar_coverage` | Mouse queries: for each submitted variant, how many ClinVar variants the human homolog has, how many were evaluated, and the rest counted by kind (read from their ClinVar names) |
 | `gene_mapping` | Each submitted variant's gene and its homolog |
 | `unevaluated_variants` | Submitted variants that could not be scored |
 | `hp_names`, `labels` | Names for the HPO IDs in the results, and the labels entered with the variants |

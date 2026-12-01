@@ -271,3 +271,73 @@ def process_human_fetch(hum_gene_df, mouse_protein_df, gene_input_df):
     )
 
     return homologous_variants, phenotype_df
+
+# Kinds of ClinVar variant, in the order the summary lists them
+CLINVAR_KINDS = ['stop gained or frameshift', 'missense', 'in-frame insertion or deletion', 'synonymous',
+                 'splice site or intronic', 'UTR', 'other', f'large ({LARGE_VARIANT_BP} bp or more)']
+
+
+def clinvar_kind(name, length):
+    '''
+    The kind of a ClinVar variant, read from its name (HGVS on ClinVar's chosen transcript),
+    e.g. 'NM_004992.4(MECP2):c.916C>T (p.Arg306Cys)' is missense. Used only to summarize
+    the variants that were not evaluated; VEP annotates the evaluated ones.
+    '''
+    if pd.notna(length) and length >= LARGE_VARIANT_BP:
+        return f'large ({LARGE_VARIANT_BP} bp or more)'
+    name = name if isinstance(name, str) else ''
+    protein = re.search(r'\(p\.([^)]*)\)', name)
+    if protein:
+        p = protein.group(1)
+        if 'fs' in p or (p.endswith('Ter') and not p.startswith('Ter')):
+            return 'stop gained or frameshift'
+        if p.endswith('=') or p == '=':
+            return 'synonymous'
+        if re.fullmatch(r'[A-Z][a-z]{2}\d+[A-Z][a-z]{2}', p):
+            return 'missense'
+        if re.search(r'del|ins|dup', p):
+            return 'in-frame insertion or deletion'
+        return 'other'
+    cdna = re.search(r':c\.(\S+)', name)
+    if cdna:
+        c = cdna.group(1)
+        if re.match(r'[-*]?\d+[+-]\d+', c):
+            return 'splice site or intronic'
+        if c[0] in '-*':
+            return 'UTR'
+    return 'other'
+
+
+def clinvar_coverage(hum_protein_df, gene_input_df):
+    '''
+    For each submitted mouse variant: how many ClinVar variants its human homolog has
+    (GRCh38), how many were evaluated as candidates (shown in Human Variants Evaluated),
+    and the rest by kind (clinvar_kind).
+
+    Returns:
+        list of dicts with Input Name, Gene, Total, Evaluated and Not Evaluated
+        ({kind: count}, in CLINVAR_KINDS order, kinds with no variants left out).
+    '''
+    pairs = gene_input_df[['Input Name', 'Hum Gene']].dropna().drop_duplicates()
+    if pairs.empty:
+        return []
+    clinvar = variants_for_genes(pairs['Hum Gene'].unique().tolist())
+    clinvar = clinvar.assign(Kind=[clinvar_kind(n, l) for n, l in
+                                   zip(clinvar['Name'], pd.to_numeric(clinvar['Stop'], errors='coerce')
+                                       - pd.to_numeric(clinvar['Start'], errors='coerce'))])
+
+    evaluated = {}
+    if not hum_protein_df.empty and 'Candidate For' in hum_protein_df.columns:
+        for name, inputs in zip(hum_protein_df['Name'], hum_protein_df['Candidate For']):
+            for i in inputs if isinstance(inputs, list) else []:
+                evaluated.setdefault(i, set()).add(name)
+
+    out = []
+    for input_name, gene in pairs.itertuples(index=False):
+        rows = clinvar[clinvar['GeneSymbol'] == gene]
+        done = evaluated.get(input_name, set())
+        rest = rows.loc[~rows['Name'].isin(done), 'Kind'].value_counts()
+        out.append({'Input Name': input_name, 'Gene': gene, 'Total': len(rows),
+                    'Evaluated': int(rows['Name'].isin(done).sum()),
+                    'Not Evaluated': {k: int(rest[k]) for k in CLINVAR_KINDS if rest.get(k, 0)}})
+    return out

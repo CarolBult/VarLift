@@ -312,6 +312,7 @@ function renderTables(name, gene) {
 
         <div class='tableWrapper'>
             ${infoHeading('variantsInfo', `${targetOrganism} Variants Evaluated`, INFO.variantsEvaluated(org))}
+            ${org === 'mouse' ? clinvarSummary(name) : ''}
             ${jsonToHTMLTable(sortedOutputProteins.map(row => withAlignButton(displayFields(row), row, org)), "outputVariantTable")}
         </div>
 
@@ -940,6 +941,24 @@ function phenotypeSimilaritySection(name, gene, sortedScores) {
 // Mouse queries: the submitted mouse variant may be novel and match no MGI allele, so the
 // phenotypes of all the mouse gene's alleles are pooled into one set and compared with the
 // human homolog's HPO terms (one gene score per submitted variant)
+// Mouse queries: how many of the human homolog's ClinVar variants were evaluated, and the
+// rest by kind (read from their ClinVar names), so users know what the candidates leave out
+function clinvarSummary(name) {
+    const row = (window.fullJSON.clinvar_coverage || []).find(r => r['Input Name'] === name);
+    if (!row) return '';
+    const n = v => Number(v).toLocaleString('en-US');
+    const gene = escapeText(row['Gene']);
+    const rest = Object.entries(row['Not Evaluated'] || {}).map(([kind, count]) => `${n(count)} ${escapeText(kind)}`);
+    const restText = rest.length > 1 ? `${rest.slice(0, -1).join(', ')}, and ${rest[rest.length - 1]}` : rest.join('');
+    const notEvaluated = row['Total'] - row['Evaluated'];
+    const link = `<a href="https://www.ncbi.nlm.nih.gov/clinvar/?term=${encodeURIComponent(row['Gene'])}%5Bgene%5D" target="_blank" rel="noopener noreferrer">View all ${gene} variants in ClinVar</a>`;
+    return `<p class="coverageSummary">ClinVar lists ${n(row['Total'])} variants in ${gene} (GRCh38).
+        ${n(row['Evaluated'])} were evaluated as candidates for this variant (the info window explains how they are chosen).
+        ${notEvaluated > 0 ? `The other ${n(notEvaluated)} were not evaluated; by their ClinVar names, they are ${restText}.` : ''}
+        ${link}.</p>`;
+}
+
+
 function genePhenotypeSimilaritySection(name, gene, homolog) {
     const rows = phenotypeSimilarityRows(name);
     if (rows.length === 0) return '';
@@ -1489,6 +1508,8 @@ const INFO = {
            (3 exonic and 20 intronic bases at each end), plus SNVs at the <strong>same intron offset</strong> (for example, +1)
            in any intron. ClinVar records of 50 bp or more, such as large deletions, are not included. Each candidate is shown
            on the human MANE Select transcript (or MANE Plus Clinical, when the variant is coding only there).</p>
+        <p>The line above the table counts the gene's ClinVar variants that were not evaluated, by kind (read from their
+           ClinVar names). Some may be equivalent in a broader sense, most often the same consequence elsewhere in the protein (Tier 4).</p>
         <dl>
             <dt>Name</dt><dd>The ClinVar variant name (HGVS).</dd>
             <dt>Align</dt><dd>Opens a codon-by-codon alignment of this transcript with the mouse transcript around the variant, with Pfam domains marked.</dd>
