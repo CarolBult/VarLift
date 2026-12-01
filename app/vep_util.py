@@ -193,10 +193,8 @@ def apptainer_vep(species, query=True, input_file='input.vcf', output_file='outp
     if vep_forks:
         cmd += ['--fork', str(vep_forks)]
     
-    # SIFT predictions are in both caches; Ensembl computes PolyPhen-2 for human proteins only.
-    # Mouse alleles (not the query) don't show either, so their runs skip them
-    if species == 'homo_sapiens' or query:
-        cmd += ['--sift', 'b']
+    # SIFT predictions are in both caches; Ensembl computes PolyPhen-2 for human proteins only
+    cmd += ['--sift', 'b']
 
     if species == 'homo_sapiens':
         # --mane reports each transcript's MANE Select / MANE Plus Clinical status

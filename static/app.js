@@ -1476,6 +1476,8 @@ const INFO = {
             <dt>Align</dt><dd>Opens a codon-by-codon alignment of this transcript with the human transcript around the variant, with Pfam domains marked.</dd>
             <dt>Transcript ID</dt><dd>The mouse transcript.</dd>
             ${EXON_INTRON_INFO}
+            <dt>Pfam Domain ID, Pfam Domain Name</dt><dd>The protein domain the allele is in on that transcript, if any.</dd>
+            <dt>SIFT Prediction, SIFT Score</dt><dd>SIFT's predicted effect of a missense change on that transcript (a score below 0.05 is predicted deleterious). Shown for reference; not used in scoring. Ensembl has no PolyPhen predictions for mouse.</dd>
             <dt>Amino Acid Change</dt><dd>The change on that transcript. Residue numbers can differ between transcripts and between species.</dd>
             <dt>Associated Diseases</dt><dd>The diseases MGI curates the allele as a model of, with their MONDO IDs.</dd>
         </dl>

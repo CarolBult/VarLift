@@ -122,6 +122,8 @@ This section shows how many of the gene's mouse alleles VarLift could assess, an
 3. **Amino Acid Change.** The change on that transcript. Residue numbers can differ between transcripts and between species. For example, Acvr1 tm1Emsh is R206H on most transcripts but R176H on ENSMUST00000469963.
 4. **Associated Diseases.** The allele's disease models, with their MONDO IDs.
 
+The table also shows each allele's Pfam domain (ID and name) and its SIFT prediction and score on that transcript. SIFT is shown for reference and is not used in scoring; there is no PolyPhen column, because Ensembl has no PolyPhen predictions for mouse.
+
 #### The alignment panel (Align)
 
 **Align**, beside each Transcript ID, opens a codon-level alignment of the submitted variant's transcript and that row's transcript beneath the row. The example is Acvr1 tm1Emsh on ENSMUST00000469963, a shorter transcript:

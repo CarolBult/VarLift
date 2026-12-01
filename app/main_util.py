@@ -278,9 +278,11 @@ def mvar_fetch(input_gene_df, assembly='GRCm39'):
 
 
     # Rearrange columns
-    mouse_prt_df = mouse_prt_df[['Submission', 'Gene Symbol', 'AlleleID', 'AlleleSymbol', 'Transcript ID', 'Biotype', 
-                                 'Exon Rank', 'Intron Rank', 'Intron Offset', 'Pfam Domain ID', 'Molecular Consequence', 
-                                 'Sequence Change', 'Amino Acids', 'refAA', 'varAA', 'Associated Diseases', 'MONDO']]
+    # SIFT columns are absent when no allele has a prediction (e.g. no missense alleles)
+    mouse_prt_df = mouse_prt_df.reindex(columns=['Submission', 'Gene Symbol', 'AlleleID', 'AlleleSymbol', 'Transcript ID', 'Biotype',
+                                 'Exon Rank', 'Intron Rank', 'Intron Offset', 'Pfam Domain ID', 'Pfam Domain Name',
+                                 'SIFT Prediction', 'SIFT Score', 'Molecular Consequence',
+                                 'Sequence Change', 'Amino Acids', 'refAA', 'varAA', 'Associated Diseases', 'MONDO'])
 
 
     # Replace all null with None
