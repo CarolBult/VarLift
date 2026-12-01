@@ -649,9 +649,10 @@ button.mappingToggle {
     border-left: 3px solid #1C2A66;
 }
 
+/* Explanatory text in the drop-down panels runs wide so the panels stay short */
 .mappingView .mappingNote {
     margin: 0 0 6px;
-    max-width: 75ch;
+    max-width: 160ch;
     line-height: 1.5;
 }
 
@@ -762,7 +763,7 @@ details.unmappedTerms li {
 
 .mappingView .mappingKey {
     margin: 0 0 8px;
-    max-width: 85ch;
+    max-width: 160ch;
     font-size: 13px;
     color: #4b5563;
     line-height: 1.45;
@@ -836,7 +837,7 @@ tr.simLow .simBar > span {
 
 .alignmentView .alignSummary {
     margin: 0 0 4px;
-    max-width: 90ch;
+    max-width: 160ch;
     line-height: 1.5;
 }
 
@@ -909,7 +910,7 @@ pre.alignText {
 
 .txOverview .alignSummary {
     margin: 0 0 10px;
-    max-width: 90ch;
+    max-width: 160ch;
     line-height: 1.5;
     white-space: normal;
 }
