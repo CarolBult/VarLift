@@ -794,9 +794,16 @@ def mvar_query_score(mouse_prt_df, hum_prt_df, gene_inputs):
     # The mouse transcript the human transcript was compared with (shown in the alignment view)
     score_df['Query Transcript ID'] = expanded_df['Transcript ID_mouse']
     score_df = pd.concat([score_df, structural_matches(expanded_df, '_mouse', '', 'mouse', 'human')], axis=1)
+    # The submitted variant has diseases only through the MGI alleles with the same change;
+    # without a disease model, Disease Match is left out of the Total Score (None)
+    def _mondo_set(ids):
+        return {m for m in ids if isinstance(m, str) and m} if isinstance(ids, (list, tuple, set)) else set()
+    score_df['Disease Match'] = [
+        bool(_mondo_set(human) & _mondo_set(mouse)) if _mondo_set(mouse) else None
+        for human, mouse in zip(expanded_df['MONDO'], expanded_df['MONDO_mouse'])]
 
     # columns which can be attributed to score
-    match_cols = STRUCTURAL_COLS
+    match_cols = STRUCTURAL_COLS + ['Disease Match']
 
     # Percent of the criteria that apply to the variant's class. Superseded by the
     # Equivalency Tier; kept (hidden in the table) for the download

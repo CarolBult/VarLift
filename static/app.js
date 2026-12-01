@@ -382,6 +382,9 @@ function renderTables(name, gene) {
 
     // Align buttons open the transcript alignment beneath the row
     initAlignmentToggles(outputVariantTable, org, queryProteins, scores);
+
+    // Human Variants Evaluated: conditions longer than two lines fold into an expandable list
+    if (org === 'mouse') collapseTallCells(outputVariantTable, 'Associated Conditions', 'condition');
     
 
     // CREATE SCORE DATATABLE ELEMENT
@@ -1413,6 +1416,16 @@ document.addEventListener('click', event => {
 });
 
 
+// Exon, Intron and Intron Offset columns, explained the same way in every popup
+const EXON_INTRON_INFO = `
+    <dt>Exon, Intron</dt><dd>The exon or intron of the transcript the variant is in, as number / total, counted
+        from the start of the transcript (for example, 4/4 is the last of four exons). Blank when it doesn't apply,
+        such as Intron for a variant in an exon.</dd>
+    <dt>Intron Offset</dt><dd>For a variant in an intron, its distance from the nearest exon, written as in HGVS:
+        +5 is five bases into the intron after an exon, and &minus;2 is two bases before the next exon. +1/+2 and
+        &minus;1/&minus;2 are the splice donor and acceptor sites.</dd>`;
+
+
 const INFO = {
     submitted: (org) => {
         const human = org === 'human';
@@ -1421,7 +1434,8 @@ const INFO = {
             <dl>
                 <dt>Label</dt><dd>The label you entered after the variant, if any. It is not used in the analysis.</dd>
                 <dt>Genome Location</dt><dd>Chromosome, position and change, as submitted.</dd>
-                <dt>Transcript ID, Exon / Intron</dt><dd>The transcript VEP annotated and where the variant falls in it.</dd>
+                <dt>Transcript ID</dt><dd>The transcript VEP annotated.</dd>
+                ${EXON_INTRON_INFO}
                 <dt>Pfam Domain Name</dt><dd>The protein domain the variant is in, with its linked Pfam ID.</dd>
                 <dt>PolyPhen Prediction, PolyPhen Score</dt><dd>The predicted effect of a missense change. Shown for reference; not used in scoring.</dd>
                 <dt>Molecular Consequence</dt><dd>VEP's consequence. It decides the scoring class (Coding or Splice/Intronic).</dd>
@@ -1459,7 +1473,8 @@ const INFO = {
         <dl>
             <dt>AlleleID, AlleleSymbol</dt><dd>The MGI allele, linked to its MGI page.</dd>
             <dt>Align</dt><dd>Opens a codon-by-codon alignment of this transcript with the human transcript around the variant, with Pfam domains marked.</dd>
-            <dt>Transcript ID, Exon / Intron</dt><dd>The mouse transcript and where the allele falls in it.</dd>
+            <dt>Transcript ID</dt><dd>The mouse transcript.</dd>
+            ${EXON_INTRON_INFO}
             <dt>Amino Acid Change</dt><dd>The change on that transcript. Residue numbers can differ between transcripts and between species.</dd>
             <dt>Associated Diseases</dt><dd>The diseases MGI curates the allele as a model of, with their MONDO IDs.</dd>
         </dl>
@@ -1474,7 +1489,8 @@ const INFO = {
         <dl>
             <dt>Name</dt><dd>The ClinVar variant name (HGVS).</dd>
             <dt>Align</dt><dd>Opens a codon-by-codon alignment of this transcript with the mouse transcript around the variant, with Pfam domains marked.</dd>
-            <dt>Transcript ID, Exon / Intron</dt><dd>The human transcript and where the variant falls in it.</dd>
+            <dt>Transcript ID</dt><dd>The human transcript.</dd>
+            ${EXON_INTRON_INFO}
             <dt>Amino Acid Change</dt><dd>The change on that transcript.</dd>
             <dt>Associated Conditions</dt><dd>The variant's conditions in ClinVar, with their MONDO IDs.</dd>
         </dl>`,
@@ -1515,8 +1531,11 @@ const INFO = {
                 <dd>The residue that aligns with the submitted variant's residue. Click it to see all of the gene's transcripts aligned.</dd>
                 <dt>Local Alignment Identity</dt>
                 <dd>The fraction of the 21 residues centred on the aligned residue (10 on each side) that align to identical residues. Below 0.3, about what unrelated proteins give, the aligned position is uncertain. Blank when the two variants' residues don't align.</dd>
-                ${human ? `<dt>Disease Match</dt>
-                <dd>A filled circle when the allele models at least one of the human variant's conditions (same MONDO ID). Shown beside the tier, not part of it.</dd>` : ''}
+                <dt>Disease Match</dt>
+                <dd>${human
+                    ? "A filled circle when the allele models at least one of the human variant's conditions (same MONDO ID)."
+                    : "A filled circle when the ClinVar variant has at least one of the diseases modelled by the MGI alleles with the submitted change (same MONDO ID). Blank for every row when no MGI allele has this change or the alleles model no disease."}
+                    Shown beside the tier, not part of it.</dd>
             </dl>
 
             <h4>Tiers</h4>
@@ -1532,7 +1551,7 @@ const INFO = {
             </table>
             <p>The tiers are checked in order and the first that applies is used. An identical amino-acid change counts only at
                the equivalent residue (Tier 1); the same change at a different residue is usually Tier 3 or 4.</p>
-            <p>${human ? 'Alleles' : 'Variants'} are ordered by their best tier on a protein-coding transcript${human ? ', then by Disease Match' : ''}.
+            <p>${human ? 'Alleles' : 'Variants'} are ordered by their best tier on a protein-coding transcript, then by Disease Match.
                See the <a href="/help#4-how-variant-equivalence-is-scored" target="_blank">User Guide</a> for details.</p>`;
     },
 
@@ -1639,6 +1658,32 @@ const PHENOTYPE_ROWS = [
 
 
 // A list of HP IDs, or MP 'ID,name' strings, as a dropdown labelled with the count
+// Fold a column's cells that take more than two lines into an expandable list headed by the
+// number of items (one per line break). Height depends on the rendered column width, so each
+// page is checked when DataTables draws it.
+function collapseTallCells(table, header, noun) {
+    const col = table.columns().indexes().toArray()
+        .find(i => $(table.column(i).header()).text().trim() === header);
+    if (col === undefined) return;
+    const fold = () => table.column(col, {page: 'current'}).nodes().each(td => {
+        // Hidden cells can't be measured (the tables are built before the results are shown)
+        if (td.dataset.folded || !td.innerHTML.trim() || !td.offsetParent) return;
+        td.dataset.folded = '1';
+        const probe = document.createElement('div');
+        probe.innerHTML = td.innerHTML;
+        td.innerHTML = '';
+        td.appendChild(probe);
+        const line = parseFloat(getComputedStyle(probe).lineHeight) || parseFloat(getComputedStyle(probe).fontSize) * 1.2;
+        const html = probe.innerHTML;
+        if (probe.offsetHeight <= 2 * line + 1) { td.innerHTML = html; return; }
+        const n = html.split(/<br\s*\/?>/i).length;
+        td.innerHTML = `<details class="termDropdown"><summary>${n} ${noun}${n === 1 ? '' : 's'}</summary>${html}</details>`;
+    });
+    table.on('draw', fold);
+    setTimeout(fold, 0);
+}
+
+
 function termDropdown(terms, kind) {
     const list = Array.isArray(terms) ? terms : [];
     if (list.length === 0) return 'None';

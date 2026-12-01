@@ -143,7 +143,7 @@ This section shows how many of the gene's mouse alleles VarLift could assess, an
 3. **Match columns.** A filled circle (match) or an open circle (no match) for each criterion, the evidence behind the tier. A dash means the criterion does not apply, or neither variant has a value for it. A key above the table shows the circles and the tier colours (Tier 1 darkest). In the downloaded results these values are `true`, `false` and `null`.
 4. **Aligned Position.** The mouse residue that aligns with the human residue in a protein alignment. Here human R206 aligns with residue 176 on the shorter transcript, so **AA Position Match** is still a match (filled circle). Click it to see all the gene's transcripts aligned.
    **Local Alignment Identity** is the fraction of the 21 residues centred on the aligned residue (10 on each side) that align to identical residues. Below 0.3, about what unrelated proteins give, the aligned position is uncertain. It is blank when the two variants' residues don't align.
-5. **Disease Match** (human queries only). A filled circle when the allele models at least one of the human variant's conditions (same MONDO ID). It is shown beside the tier, not combined with it.
+5. **Disease Match.** A filled circle when the allele models at least one of the human variant's conditions (same MONDO ID). It is shown beside the tier, not combined with it.
 
 The screenshot shows four of the 85 rows: tm1Emsh on two transcripts, another R206H knock-in (tm2.1Vlcg), and tm1Mak, a G328V allele. tm1Mak shares the biotype and consequence but not the amino-acid change, the residue or the domain, so it is Tier 4 with open circles for those criteria.
 
@@ -189,7 +189,7 @@ Rows shaded green have a similarity of 0.5 or more (darker for identical terms).
 
 ### Mouse queries
 
-For a submitted mouse variant, the page shows **Human Variants Evaluated** (the candidate ClinVar variants) and scores each one. Disease Match and the per-allele Phenotype Similarity are not calculated. The page instead shows the Mouse Allele Coverage of the submitted gene, **Gene Phenotype Similarity**, and **Human Phenotypes**.
+For a submitted mouse variant, the page shows **Human Variants Evaluated** (the candidate ClinVar variants) and scores each one. **Disease Match** is a filled circle when the ClinVar variant has at least one of the diseases modelled by the MGI alleles with the submitted change (same MONDO ID); when no MGI allele has the change, or its alleles model no disease, the column is not shown. Candidates are ordered by their best tier, then by Disease Match. The per-allele Phenotype Similarity is not calculated. The page instead shows the Mouse Allele Coverage of the submitted gene, **Gene Phenotype Similarity**, and **Human Phenotypes**.
 
 The example below is a Pax6 splice-donor variant (`2:105522966-105522966:G/T`). It shows the Splice/Intronic scoring class. The screenshot shows only the 19 candidates that change the +1 G (of 38 in all):
 
@@ -233,7 +233,7 @@ A variant's VEP consequence puts it in one of two classes. Each class has its ow
 | Domain Match | ✓ | | the residues are in Pfam domains of the same Pfam clan (any domain at the residue, not only the first). Families outside a clan must be the same family |
 | Intron Match | | ✓ | the introns are equivalent: they split the coding sequence at the same aligned residue, with the same codon phase. Introns outside the coding sequence are compared by number |
 | Intron Offset Match | | ✓ | both are the same distance from the exon boundary (HGVS style, for example +1 or −2) |
-| Disease Match | ✓ | ✓ | the mouse allele models at least one of the human variant's conditions (human queries only). Shown beside the tier, not part of it |
+| Disease Match | ✓ | ✓ | the mouse allele models at least one of the human variant's conditions. For a mouse query, the mouse diseases are those of the MGI alleles with the submitted change. Shown beside the tier, not part of it |
 
 - **Coding** consequences include missense, synonymous, stop gained or lost, start lost, frameshift, and in-frame insertions and deletions.
 - **Splice/Intronic** consequences include splice donor and acceptor, splice region, and intron variants.
