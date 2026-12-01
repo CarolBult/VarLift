@@ -681,7 +681,7 @@ function alignmentView(data, queryRow) {
         ${domainLegend([data.query.domains || [], data.target.domains || []], colors)}
         <div class="alignScroll"><pre class="alignText">${alignmentText(cols, data, q, t, colors)}</pre></div>
         <p class="alignKey"><span class="alnVariant">Highlighted</span>: variant residue. <span class="alnDiff">Bold red</span>: base differs.
-           | identical residue, . different residue.</p>
+           | identical residue, . different residue. Proteins aligned globally with BLOSUM62; see <a href="/help#aligned-positions" target="_blank">the User Guide</a> for the method.</p>
         ${alignActions(toggle)}`;
 }
 
@@ -894,7 +894,7 @@ function overviewView(data, targets, qChange, variantLabel, clickedTx, gene, que
             <span class="ovKeyMark ovOn"></span> variant residue aligned with the ${q.toLowerCase()} variant
             <span class="ovKeyMark ovOff"></span> variant residue elsewhere.
             Coloured strips beneath each bar: Pfam domains, placed by the alignment on ${q.toLowerCase()} numbering.
-            Hover over a bar or strip for its residue numbers.</p>`;
+            Hover over a bar or strip for its residue numbers. Proteins aligned globally with BLOSUM62; see <a href="/help#aligned-positions" target="_blank">the User Guide</a> for the method.</p>`;
 }
 
 
