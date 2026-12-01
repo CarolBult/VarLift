@@ -1,9 +1,11 @@
 # MGI VarLift
 The VarLift project is a tool providing a novel pipeline to identify equivalent genome sequence variants in protein-coding genes in mouse and human genomes for efficient mouse model discovery and development.
 
+**New to VarLift?** The [User Guide](docs/USER_GUIDE.md) explains how to submit variants, how to read the results, how variant equivalence and phenotype similarity are scored, and which data versions VarLift uses. It is also available in the running app under **User Guide** (`/help`).
+
 
 ## Abstract
-VarLift facilitates cross-species identification of equivalent single and multi-nucleotide genetic variants in protein coding sequences of orthologous genes. The tools is intended for two primary groups of users: (1) clinicians with human variant data of unknown phenotype or disease relevance who want to discover if there are equivalent variants in the laboratory mouse and what phenotype or disease annotations are associated with the mouse variants, and (2) researchers who have identified novel sequence variants in protein coding sequences of laboratory mice with abnormal phenotypes and want to determine if an equivalent variant exists in an orthologous human gene. VarLift integrates multiple authoritative resources into a unified pipeline, providing a reproducible framework for cross-species identification of equivalent sequence variants. Variant equivalence is measured by conservation of the variant’s molecular consequence, the position in the protein impacted by the sequence variant, the similarity of the amino acid change, the conservation of the protein domain in which the amino acid change occurs.
+VarLift facilitates cross-species identification of equivalent single and multi-nucleotide genetic variants in protein-coding sequences, splice sites and introns of orthologous genes. The tool is intended for two primary groups of users: (1) clinicians with human variant data of unknown phenotype or disease relevance who want to discover if there are equivalent variants in the laboratory mouse and what phenotype or disease annotations are associated with the mouse variants, and (2) researchers who have identified novel sequence variants in protein coding sequences of laboratory mice with abnormal phenotypes and want to determine if an equivalent variant exists in an orthologous human gene. VarLift integrates multiple authoritative resources into a unified pipeline, providing a reproducible framework for cross-species identification of equivalent sequence variants. Coding variants are compared by their molecular consequence, the aligned protein position they affect, the amino-acid change, and the Pfam domain (or domain clan) they fall in; splice-site and intronic variants by the equivalent intron and the distance from the exon boundary.
 
 
 ## Background
@@ -12,7 +14,7 @@ Genome sequencing has become increasingly prevalent in clinical and research set
 
 ## Instructions
 ### Prerequisites
-1. macOS, Linux, or Windows: VarLift was created for macOS and also runs on Linux and on Windows through WSL2. On Windows, follow [WINDOWS.md](WINDOWS.md) in place of the Lima steps below.
+1. macOS, Linux, or Windows: VarLift was created for macOS and also runs on Linux and on Windows through WSL2. On Linux or Windows (WSL2), follow [WINDOWS.md](WINDOWS.md) in place of the Lima steps below; its steps apply to any Linux system.
 
 2. Homebrew: Used to download Lima
 
@@ -47,9 +49,9 @@ Genome sequencing has become increasingly prevalent in clinical and research set
 
     Restart terminal to ensure the change has taken effect.
 
-3. Create a Ensembl VEP image inside the apptainer VM.
+3. Create an Ensembl VEP image inside the apptainer VM.
 
-    VarLift uses Ensembl VEP, which requires a Linux environment to be run. Lima provides the Linux environment and Apptainer creates teh containerized image where vep can be run.
+    VarLift uses Ensembl VEP, which requires a Linux environment to be run. Lima provides the Linux environment and Apptainer creates the containerized image where vep can be run.
 
     ```
     limactl start apptainer # start apptainer instance
@@ -95,108 +97,107 @@ To use the web app locally follow the steps below:
 
 3. Insert a list of variants into the search field and submit the query.
 
-### Test Variants
+### Example Variants
 
-These variants have ClinVar disease associations and mouse models in MGI, so they exercise every part of the output. Enter one per line.
+These variants exercise the main paths through VarLift and are useful for checking an installation. Human variants are GRCh38 and mouse variants GRCm39; choose the matching organism before submitting. Several human variants can be submitted together, one per line.
 
-| Organism | Variant | Gene and change | Disease |
+| Variant | Organism | Gene and change | What it shows |
 |---|---|---|---|
-| Human (GRCh38) | `X:154030948-154030948:G/A` | MECP2 R306Ter | Rett syndrome |
-| Human (GRCh38) | `7:140753336-140753336:A/T` | BRAF V600E | Cancers including melanoma |
-| Human (GRCh38) | `12:112477719-112477719:A/G` | PTPN11 N308D | Noonan syndrome |
-| Human (GRCh38) | `2:157774114-157774114:C/T` | ACVR1 R206H | Fibrodysplasia ossificans progressiva |
-| Mouse (GRCm39) | `11:69479338-69479338:G/A` | Trp53 R172H | Equivalent of human TP53 R175H |
+| `2:157774114-157774114:C/T` | Human | ACVR1 R206H (fibrodysplasia ossificans progressiva) | Three Tier 1 knock-in alleles that model the same disease (Disease Match); one allele numbers the residue R176 on a shorter transcript but still aligns to R206 |
+| `X:154030948-154030948:G/A` | Human | MECP2 R306\* (Rett syndrome) | A stop-gained variant: Tier 1 and Tier 2 alleles, and many alleles that are a different consequence (Tier 5) |
+| `7:140753336-140753336:A/T` | Human | BRAF V600E | Three Tier 1 alleles; ClinVar lists many cancer conditions |
+| `12:112477719-112477719:A/G` | Human | PTPN11 N308D (Noonan syndrome) | One Tier 1 allele among alleles at other residues of the same domain (Tier 3) |
+| `X:73080081-73080081:G/A` | Mouse | Mecp2 R133C | Mouse query: ClinVar candidates within 10 residues of the aligned human residue plus R>C changes elsewhere in MECP2; human R145C is the Tier 1 match; pooled gene phenotype score |
+| `2:105522966-105522966:G/T` | Mouse | Pax6 splice donor | Splice/Intronic scoring class: Intron and Intron Offset Match |
+
+The web page also offers some of these as clickable examples above the search field.
 
 
 ### Local Python Use
 
-Create new a python file for your use.
+The pipeline can also be run from Python, from the repository root with the conda environment active. These are the analysis steps the web app runs (see `run_pipeline` in `server.py`, which also orders the phenotype table for display).
 
-1. Import processing function from `app/processing_util.py`. Import query and fetch functions from `app/main_util.py`.
+1. Human variants to equivalent mouse alleles:
 
-    ```
-    from app.processing_util import prepare_submission
-    from app.main_util import hvar_query, mvar_fetch, hvar_query_score, mvar_query, hvar_fetch, mvar_query_score
+    ```python
+    from app.processing_util import process_batch_query
+    from app.main_util import hvar_query, mvar_fetch, hvar_query_score, phenotype_similarity
+
+    # One variant per line; process_batch_query parses them (a tab and a label may follow each variant)
+    variants = process_batch_query('2:157774114-157774114:C/T\n12:112477719-112477719:A/G')
+    if variants.empty:
+        raise ValueError('No variants recognized; use chromosome:start-end:ref/alt')
+    variants = variants.drop(columns='Label')
+
+    query_gene_df, query_prt_df, input_genes, unevaluated_df = hvar_query(variants)
+    output_gene_df, output_prt_df, output_phenotype_df, input_genes, allele_coverage_df = mvar_fetch(input_genes)
+    score_df = hvar_query_score(query_prt_df, output_prt_df, input_genes, mouse_phenotype_df=output_phenotype_df)
+
+    # One row per evaluated allele: variant and gene phenotype scores, with the term mapping behind each
+    phenotype_similarity_df = phenotype_similarity(query_prt_df, score_df[['Input Name', 'AlleleID']],
+                                                   output_phenotype_df, detail=True)
     ```
 
-2. Prepare variant formatting for pipeline.
-   
-    ```
-    imput = '2:157774114-157774114:C/T\n1:39468726-39468726:T/G''
-    variants = prepare_submission(input)
+2. Mouse variants to candidate human variants:
+
+    ```python
+    from app.processing_util import process_batch_query
+    from app.main_util import mvar_query, hvar_fetch, mvar_query_score, gene_phenotype_similarity
+
+    variants = process_batch_query('X:73080081-73080081:G/A')
+    if variants.empty:
+        raise ValueError('No variants recognized; use chromosome:start-end:ref/alt')
+    variants = variants.drop(columns='Label')
+
+    query_gene_df, query_prt_df, input_genes, unevaluated_df, allele_coverage_df = mvar_query(variants)
+    output_gene_df, output_prt_df, output_phenotype_df, input_genes = hvar_fetch(query_prt_df, input_genes)
+    score_df = mvar_query_score(query_prt_df, output_prt_df, input_genes)
+    gene_score_df = gene_phenotype_similarity(allele_coverage_df, input_genes)
     ```
 
-3. Submit variants to the pipeline.
-
-    ```
-    query_gene_df, query_prt_df, input_genes = hvar_query(variants)
-    output_gene_df, output_prt_df, output_phenotype_df, input_genes = mvar_fetch(input_genes)
-    score_df = hvar_query_score(query_prt_df, output_prt_df, input_genes)
-    ```
+`unevaluated_df` lists submitted variants VarLift could not score (for example, intergenic or non-coding ones).
 
 ## Output
 
-1. Input gene table: Provides information on the given variant on a gene level.
+The web app returns one JSON object per search, which **Download All Results** saves and **Load Results** reopens. Its tables are:
 
-    ```
-    Gene Symbol Description Biotype Chromosome  Start	End	Strand	Ensembl_ID	Accession
-    ACVR1 activin A receptor type 1	protein_coding	2	157736249	157876347	-	ENSG00000115170	HGNC:171
-    ```
+| Key | Contents |
+|---|---|
+| `query_genes`, `query_variants` | The submitted variants and their genes, annotated by VEP on one transcript (consequence, exon or intron, Pfam domain, amino-acid change, SIFT, and for human variants PolyPhen and ClinVar conditions with MONDO IDs) |
+| `output_genes`, `output_variants` | The homologous gene and the variants compared with the submitted ones: MGI alleles with coordinates on every transcript (human queries), or ClinVar candidate variants (mouse queries) |
+| `scores` | One row per compared variant and transcript: the Equivalency Tier and the criteria behind it (below) |
+| `phenotypes` | MGI phenotypes of the compared alleles (human queries), or ClinVar HPO phenotypes of the candidates (mouse queries) |
+| `phenotype_similarity` | Phenotype similarity scores with the term-by-term mapping behind each (below) |
+| `allele_coverage` | Every MGI allele of the mouse gene, whether it could be evaluated (and why not), its phenotypes and disease models |
+| `clinvar_coverage` | Mouse queries: for each submitted variant, how many ClinVar variants the human homolog has, how many were evaluated, and the rest counted by kind (read from their ClinVar names) |
+| `gene_mapping` | Each submitted variant's gene and its homolog |
+| `unevaluated_variants` | Submitted variants that could not be scored |
+| `hp_names`, `labels` | Names for the HPO IDs in the results, and the labels entered with the variants |
 
-2. Input variant table: Provides information on the given variant on a transcript level.
+### Equivalency score columns
 
-    ```
-    Gene Symbol	Transcript ID	Biotype	Exon Rank	Pfam Domain ID	Pfam Domain Name	Polyphen Prediction	Polyphen Score	Molecular Consequence	Codon Switch	Amino Acids	Associated Diseases	MONDO
-    ACVR1	ENST00000434821	protein_coding	6/11	PF08515	Transforming growth factor beta type I GS-motif	probably_damaging	0.999	missense_variant	cGc/cAc	R206H	fibrodysplasia ossificans progressiva MONDO:0007606
-    ```
+`Equivalency Tier` (1–5) ranks how equivalent the two variants are, from Tier 1 (identical change at the aligned residue) to Tier 5 (different consequence), and `Tier Basis` says what it rests on. The `... Match` columns are the evidence: `true`, `false`, or `null` where a criterion does not apply to the variant's `Scoring Class` (Coding or Splice/Intronic). `Aligned Position` is the residue that aligns with the submitted variant's residue in a protein alignment of the two transcripts, and `Local Alignment Identity` the share of identical residues within 10 residues either side. `Disease Match` is `true` when the mouse allele models one of the human variant's conditions; for a mouse query, the mouse diseases are those of the MGI alleles with the submitted change, and it is `null` when there are none. `Best Tier` is the variant's best tier on a protein-coding transcript; `Total Score` is kept for older tools and is superseded by the tier. The [User Guide](docs/USER_GUIDE.md#4-how-variant-equivalence-is-scored) defines each criterion and tier.
 
-3. Output gene table: Provides information on the given orthologous variant on a gene level.
+Example (ACVR1 R206H against Acvr1<sup>tm1Emsh</sup>):
 
-    ```
-    Gene Symbol	Description	Biotype	Chromosome	Start	End	Strand	Ensembl_ID	Accession
-    Acvr1	activin A receptor%2C type 1	protein_coding	2	58278656	58457169	-	ENSMUSG00000026836	MGI:87911
-    ```
+```
+Allele Symbol  Transcript ID       Scoring Class  Equivalency Tier  Biotype  Consequence  AA    AA Position  Domain  Aligned Position  Local Alignment Identity  Disease Match
+Acvr1tm1Emsh   ENSMUST00000056376  Coding         1                 true     true         true  true         true    206               1.0                       true
+```
 
-4. Output variant table: Provides information on the given orthologous variant on a transcript level.
+### Phenotype score columns
 
-    ```
-    Gene Symbol	AlleleID	AlleleSymbol	Transcript ID	Biotype	Exon Rank	Pfam Domain ID	Pfam Domain Name	Molecular Consequence	Codon Switch	Amino Acids	Associated Diseases	MONDO
-    Acvr1	MGI:6140231	Acvr1tm1Glh	ENSMUST00000056376	protein_coding	6/11	PF08515	Transforming growth factor beta type I GS-motif	missense_variant	cGC/cAT	R206H	fibrodysplasia ossificans progressiva	MONDO:0007606
-    Acvr1	MGI:6140231	Acvr1tm1Glh	ENSMUST00000090935	protein_coding	8/13	PF08515	Transforming growth factor beta type I GS-motif	missense_variant	cGC/cAT	R206H	fibrodysplasia ossificans progressiva	MONDO:0007606
-    Acvr1	MGI:6140231	Acvr1tm1Glh	ENSMUST00000112599	protein_coding	5/10	PF08515	Transforming growth factor beta type I GS-motif	missense_variant	cGC/cAT	R206H	fibrodysplasia ossificans progressiva	MONDO:0007606
-    Acvr1	MGI:6140231	Acvr1tm1Glh	ENSMUST00000112601	protein_coding	7/12	PF08515	Transforming growth factor beta type I GS-motif	missense_variant	cGC/cAT	R206H	fibrodysplasia ossificans progressiva	MONDO:0007606
-    ...
-    ```
+Phenotype similarity asks how much of a mouse phenotype a human reference accounts for. Each mouse (MP) term is translated to HPO through curated SSSOM mappings, weighted by mapping type, and matched to the closest human term by semantic similarity; the score is the weighted share, from 0 to 1. It is asymmetric: human terms with no mouse counterpart do not lower it.
 
-5. Output score table: Boolean match values for each mouse transcript
+| Column | Meaning |
+|---|---|
+| `Phenotype Score (variant)` | Human queries: the allele's phenotypes against the HPO annotations of each of the human variant's diseases, keeping the best |
+| `Matched Disease(s)` | The disease(s) giving that score; tied diseases are joined by `;` |
+| `Phenotype Score (gene)` | Human queries: the allele's phenotypes against all HPO terms of the human gene. Mouse queries: the phenotypes of every MGI allele of the mouse gene, pooled, against all HPO terms of the human homolog |
+| `MP Terms Mapped`, `MP Terms Total` | How many of the scored MP terms have an HPO translation, of all of them; a low ratio means much of the mouse phenotype cannot be compared |
+| `Alleles Pooled`, `Alleles Total`, `Human HP Terms` | Mouse queries: alleles with phenotypes, of all the gene's alleles, and the size of the human reference |
+| `Variant Mapping`, `Gene Mapping` | The term-by-term breakdown behind each score |
 
-    ```
-    Allele ID	Allele Symbol	Transcript ID	Biotype Match	Consequence Match	AA Match	AA Position Match	Exon Match	Domain Match	Disease Match	total_score
-    MGI:6140231	Acvr1tm1Glh	ENSMUST00000056376	true	true	true	true	true	true	true	100
-    MGI:6140231	Acvr1tm1Glh	ENSMUST00000090935	true	true	true	true	false	true	true	85
-    MGI:6140231	Acvr1tm1Glh	ENSMUST00000112599	true	true	true	true	false	true	true	85
-    MGI:6140231	Acvr1tm1Glh	ENSMUST00000112601	true	true	true	true	false	true	true	85
-    ...
-    ```
+An empty score means no comparison was possible (no MP term translates, or the human side has no HPO annotations); it is not a score of zero. Section 5 of the [User Guide](docs/USER_GUIDE.md#5-how-phenotype-similarity-is-scored) describes the scoring in full.
 
-    For human queries, the score table also has phenotype scores, which compare each mouse allele's phenotypes with the human variant's. Mouse MP terms are translated to HP terms with the [Monarch MP-HP SSSOM mapping](https://github.com/mapping-commons/mh_mapping_initiative), weighting each mapping by its predicate (exactMatch 1.0, narrowMatch and broadMatch 0.75, closeMatch 0.5, relatedMatch 0.25) and its confidence. Each score is the weighted share of the allele's translated HP terms found in a human reference set: |mouse HP ∩ reference HP| / |mouse HP|. This asymmetric coverage, unlike Jaccard similarity, does not penalize a large reference set.
-
-    | Column | Description |
-    |---|---|
-    | Phenotype Score (variant) | Coverage against the HP terms of each disease ClinVar associates with the input variant (from phenotype.hpoa). The highest score across those diseases is reported. |
-    | Matched Disease(s) | The disease(s) that gave the variant score. Diseases that tie for the highest score are all listed, separated by ";". |
-    | Phenotype Score (gene) | Coverage against all HP terms annotated to the human gene (from genes_to_phenotype.txt), independent of disease. |
-    | MP Terms Mapped / MP Terms Total | How many of the allele's MP terms have an HP mapping. A low share means a score of 0 may reflect missing mappings rather than different phenotypes. Hidden in the web app; included in the JSON download. |
-
-    Scores range from 0 to 1. A blank score means the allele has no mapped phenotypes or the variant has no reference phenotypes.
-
-6. Output phenotype table: Provides detailed phenotype information on all alleles in gene.
-
-    ```
-    Gene Symbol	AlleleID	AlleleSymbol	Allele Symbol	Phenotypes
-    Acvr1	MGI:6140231	Acvr1tm1Glh	Acvr1	MP:0005390,skeleton phenotype
-    Acvr1	MGI:1857711	Acvr1tm1Enl	Acvr1	MP:0001672,abnormal embryo development,MP:0001675,abnormal ectoderm development,MP:0001683,absent mesoderm,MP:0001695,abnormal gastrulation,MP:0001698,decreased embryo size,MP:0001710,absent amniotic folds,MP:0002230,abnormal primitive streak formation,MP:0003087,absent allantois,MP:0005030,absent amnion,MP:0009593,absent chorion,MP:0011098,embryonic lethality during organogenesis, complete penetrance,MP:0011186,abnormal visceral endoderm morphology,MP:0011190,thick embryonic epiblast
-    ...
-    ```
-
-All outputs are temporarily written to corresponding CSV files in the app/results directory. They are downloadable as a complete JSON on the web app.
+Each search also writes its main tables as CSV files to `app/results`, overwritten by the next search.

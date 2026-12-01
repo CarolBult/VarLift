@@ -79,15 +79,104 @@ button:active {
     text-decoration: underline;
 }
 
+/* TOP ROW: input box, with the results panel to its right (wraps below on narrow screens) */
+.topRow {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 20px;
+    width: 95%;
+    margin: 10px auto;
+}
+
 /* SEARCH CONTAINER */
 .searchContainer {
     background-color: #d3e2f1;
     outline: 2px solid #587da1;
-    width: 75%;
+    flex: 0 0 auto;
+    max-width: 100%;
     height: auto;
-    margin: 10px auto;
     padding: 10px;
     box-sizing: border-box;
+}
+
+/* Last row of the input box: download button on the left, User Guide link in the bottom-right corner */
+.submitFooter {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    gap: 16px;
+}
+
+.guideLink {
+    color: #1c2a5a;
+    font-weight: 600;
+}
+
+.searchContainer textarea {
+    width: 100%;
+    box-sizing: border-box;
+}
+
+/* PANELS BESIDE THE INPUT BOX: the status while a query runs, then the variant
+   buttons (clicking one jumps down to its tables) */
+.sidePanel {
+    /* Takes the space beside the input box, but no wider than its contents need */
+    flex: 1 1 280px;
+    max-width: max-content;
+    background: #f6f8fc;
+    outline: 2px solid #587da1;
+    padding: 10px 15px;
+    box-sizing: border-box;
+}
+
+.sidePanel[hidden] {
+    display: none;
+}
+
+/* STATUS PANEL: spinner beside the message (only while shown: a plain
+   #statusPanel rule would outrank .sidePanel[hidden] and keep it on screen) */
+#statusPanel:not([hidden]) {
+    display: flex;
+    align-items: flex-start;
+    gap: 14px;
+}
+
+.spinner {
+    flex: none;
+    width: 28px;
+    height: 28px;
+    margin-top: 12px;
+    border: 4px solid #d3e2f1;
+    border-top-color: #1C2A66;
+    border-radius: 50%;
+    animation: spin 0.9s linear infinite;
+}
+
+@keyframes spin {
+    to { transform: rotate(360deg); }
+}
+
+/* Without motion, a still ring; the elapsed time still shows progress */
+@media (prefers-reduced-motion: reduce) {
+    .spinner {
+        animation: none;
+    }
+}
+
+/* Submit while a query runs */
+button:disabled,
+button:disabled:hover {
+    background-color: #8fa6bd;
+    transform: none;
+    cursor: wait;
+}
+
+.backToVariants {
+    display: inline-block;
+    margin-bottom: 4px;
+    font-size: 14px;
+    color: #1C2A66;
 }
 
 /* SEARCH INSTRUCTIONS */
@@ -96,6 +185,62 @@ button:active {
     font-size: 12px;
     color: #333;
     padding: 0px;
+}
+
+/* SEARCH EXAMPLES */
+.exampleList {
+    list-style: none;
+    margin: 0 0 8px;
+    padding: 0;
+    font-size: 12px;
+    color: #333;
+    line-height: 2;
+}
+
+.examples .instruction {
+    margin-bottom: 4px;
+}
+
+.exampleList li {
+    margin: 0;
+    padding: 0;
+    white-space: nowrap;
+}
+
+/* Let the examples wrap on narrow screens */
+@media (max-width: 700px) {
+    .exampleList li {
+        white-space: normal;
+    }
+}
+
+.exampleSpecies {
+    font-weight: 600;
+    margin-right: 4px;
+}
+
+.exampleVariant {
+    font-family: Consolas, Menlo, monospace;
+    font-size: 12px;
+    color: #1f4e79;
+    background: #eef3f8;
+    border: 1px solid #c5d5e6;
+    border-radius: 3px;
+    padding: 1px 6px;
+    cursor: pointer;
+}
+
+.exampleVariant:hover {
+    background: #dce8f3;
+}
+
+.exampleVariant:focus-visible {
+    outline: 2px solid #587da1;
+    outline-offset: 1px;
+}
+
+.exampleNote {
+    color: #666;
 }
 
 /* SEARCH ERROR MESSAGE */
@@ -113,7 +258,6 @@ button:active {
 /* RESULTS LAYOUT */
 #layoutOutput {
     display: none;
-    gap: 20px;
 
     width: 95%;
     margin: 20px auto;
@@ -125,20 +269,17 @@ button:active {
     box-shadow: 0 4px 14px rgba(0, 0, 0, 0.08);
 }
 
-/* SIDEBAR */
+/* VARIANT LIST (in the results panel): buttons wrap in rows under each heading */
 #sidebar {
-    width: 220px;
-    flex-shrink: 0;
-
-    background: #f6f8fc;
-    border-right: 1px solid #d4d8e2;
-    padding: 15px 10px;
-    border-radius: 8px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
 }
 
 /* SIDEBAR HEAEDERS */
 #sidebar h3 {
-    margin: 0 0 12px 0;
+    flex-basis: 100%;
+    margin: 6px 0 2px 0;
     font-size: 18px;
     color: #1C2A66;
     font-weight: 600;
@@ -146,11 +287,11 @@ button:active {
 
 /* SIDEBAR BUTTONS */
 .sidebar-button {
-    display: block;
-    width: 100%;
+    display: inline-block;
+    width: auto;
 
     padding: 10px 14px;
-    margin-bottom: 6px;
+    margin: 0;
     border-radius: 6px;
 
     border: none;
@@ -228,10 +369,189 @@ table.dataTable tbody tr:hover {
     overflow-x: auto;
 }
 
+/* TABLE SCROLL BOX: rows scroll beneath a frozen header row */
+.tableScroll {
+    /* Positioned so absolutely placed content (screen-reader labels) stays inside the box;
+       otherwise it spills past it and the whole section scrolls as well */
+    position: relative;
+    clear: both;
+    max-height: 70vh;
+    overflow: auto;
+}
+
+/* An open Aligned Position or Align drawing is shown whole: the box grows instead of scrolling */
+.tableScroll:has(.txOverview, .alignmentView) {
+    max-height: none;
+}
+
+/* #results outranks DataTables' position: relative on sortable headers (its stylesheet loads after this one) */
+#results .tableScroll table.dataTable thead > tr > th {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+}
+
+/* Bottom bar: "Showing 1 to 5 of 85", Rows per page menu, pager */
+.tableFooter {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 24px;
+    padding-top: 8px;
+}
+
+.tableFooter .dataTables_info,
+.tableFooter .dataTables_length,
+.tableFooter .dataTables_paginate {
+    float: none;
+    padding-top: 0;
+    font-size: 14px;
+}
+
+.tableFooter .dataTables_paginate {
+    margin-left: auto;
+}
+
+.tableFooter .dataTables_length select {
+    font-size: 14px;
+    padding: 3px 6px;
+    margin-left: 4px;
+    border: 1px solid #587da1;
+    border-radius: 4px;
+    color: #1C2A66;
+    background: #ffffff;
+}
+
+/* TERM DROPDOWNS (HP terms in the variant field list), styled like the phenotype toggles */
+details.termDropdown summary {
+    display: inline-block;
+    padding: 4px 8px;
+    color: #1C2A66;
+    border: 1px solid #c9d0e3;
+    border-radius: 4px;
+    cursor: pointer;
+    list-style: none;
+}
+
+details.termDropdown summary::-webkit-details-marker {
+    display: none;
+}
+
+details.termDropdown summary::before {
+    content: '\25B8\00A0';
+}
+
+details.termDropdown[open] summary::before {
+    content: '\25BE\00A0';
+}
+
+details.termDropdown summary:hover {
+    background: #eef1f8;
+}
+
+/* HP term lists: one term per row, name first and its ID in small grey text after it.
+   Terms fill an even grid (one column in a narrow cell), and a long list scrolls in place. */
+ul.hpTermList {
+    list-style: none;
+    margin: 6px 0 0;
+    padding: 6px 10px;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr));
+    gap: 2px 24px;
+    max-height: 22rem;
+    overflow-y: auto;
+    min-width: min(100%, 20rem);
+    border: 1px solid #e3e7f1;
+    border-radius: 4px;
+    background: #fbfcfe;
+    font-size: 14px;
+    line-height: 1.45;
+}
+
+ul.hpTermList li {
+    padding: 3px 0;
+    border-bottom: 1px solid #eef1f8;
+    break-inside: avoid;
+}
+
+ul.hpTermList a {
+    text-decoration: none;
+}
+
+ul.hpTermList a:hover {
+    text-decoration: underline;
+}
+
+ul.hpTermList .hpId {
+    margin-left: 6px;
+    font-size: 12px;
+    color: #6b7280;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+}
+
+/* FIELD / VALUE TABLES (single-record results) */
+table.fieldTable {
+    font-size: 14px;
+    border-collapse: collapse;
+    width: 100%;
+    max-width: 900px;
+}
+
+table.fieldTable th {
+    width: 200px;
+    text-align: left;
+    vertical-align: top;
+    padding: 6px 12px;
+    background: #f1f3f9;
+    color: #1C2A66;
+    font-weight: 600;
+    border-bottom: 1px solid #ffffff;
+}
+
+/* Side-by-side records (query gene and homolog) get equal value columns */
+table.fieldTable.compare {
+    table-layout: fixed;
+}
+
+table.fieldTable thead th {
+    background: #1C2A66;
+    color: #ffffff;
+}
+
+table.fieldTable thead th + th {
+    width: auto;
+}
+
+table.fieldTable td {
+    padding: 6px 12px;
+    vertical-align: top;
+    border-bottom: 1px solid #e5e8f0;
+    overflow-wrap: anywhere;
+}
+
+/* Allele ID stacked beneath the allele symbol in the coverage table */
+.alleleId {
+    font-size: 12px;
+}
+
+/* Not-evaluated reason, opened under "false" in the coverage table's Evaluated column */
+.reasonDropdown .reasonText {
+    width: 18em;
+    margin-top: 6px;
+    white-space: normal;
+}
+
 /* PHENOTYPE DROPDOWNS */
 button.phenotypeToggle,
 button.phenotypeToggle:hover,
-button.phenotypeToggle:active {
+button.phenotypeToggle:active,
+button.overviewToggle,
+button.overviewToggle:hover,
+button.overviewToggle:active,
+button.alignToggle,
+button.alignToggle:hover,
+button.alignToggle:active {
     margin: 0;
     padding: 4px 8px;
     background: transparent;
@@ -246,22 +566,55 @@ button.phenotypeToggle:active {
     cursor: pointer;
 }
 
-button.phenotypeToggle:hover {
+button.phenotypeToggle:hover,
+button.alignToggle:hover,
+button.overviewToggle:hover {
     background: #eef1f8;
 }
 
-button.phenotypeToggle::before {
+button.phenotypeToggle::before,
+button.alignToggle::before,
+button.overviewToggle::before {
     content: '\25B8\00A0';
 }
 
-button.phenotypeToggle[aria-expanded="true"]::before {
+button.phenotypeToggle[aria-expanded="true"]::before,
+button.alignToggle[aria-expanded="true"]::before,
+button.overviewToggle[aria-expanded="true"]::before {
     content: '\25BE\00A0';
 }
 
 .phenotypeList {
     padding: 4px 12px;
-    line-height: 1.6;
-    columns: 2;
+}
+
+.phenotypeList > ul.hpTermList + .normalPhenotypes {
+    margin-top: 10px;
+}
+
+/* Systems or phenotypes MGI examined and found normal, set apart from the abnormal ones */
+.normalPhenotypes {
+    break-inside: avoid;
+    margin-top: 6px;
+    padding: 4px 8px;
+    border-left: 3px solid #9aa5b1;
+    background: #f3f5f7;
+    color: #4a5560;
+}
+
+.normalPhenotypes a {
+    color: #4a5560;
+}
+
+.normalPhenotypes ul.hpTermList {
+    background: #fff;
+    border-color: #dfe3e8;
+}
+
+.normalHeading {
+    display: block;
+    font-weight: 600;
+    font-size: 0.9em;
 }
 
 
@@ -274,3 +627,781 @@ button.phenotypeToggle[aria-expanded="true"]::before {
     padding: 0px;
 }
 
+
+/* PHENOTYPE SIMILARITY */
+#phenotypeSimilarityTable td.scoreCell {
+    white-space: nowrap;
+}
+
+#phenotypeSimilarityTable .scoreValue {
+    display: inline-block;
+    min-width: 2.6em;
+    font-variant-numeric: tabular-nums;
+    font-weight: 600;
+}
+
+#phenotypeSimilarityTable .naScore {
+    color: #6b7280;
+    font-weight: 400;
+}
+
+button.mappingToggle {
+    margin-left: 8px;
+    font-size: 13px;
+}
+
+/* Term mapping beneath an allele row */
+.mappingView {
+    padding: 10px 14px 14px;
+    background: #fbfcfe;
+    border-left: 3px solid #1C2A66;
+}
+
+/* Explanatory text in the drop-down panels runs wide so the panels stay short */
+.mappingView .mappingNote {
+    margin: 0 0 6px;
+    max-width: 160ch;
+    line-height: 1.5;
+}
+
+.mappingView .mappingCounts {
+    margin: 0 0 8px;
+    font-size: 13px;
+    color: #4b5563;
+}
+
+.mappingScroll {
+    max-height: 26rem;
+    overflow: auto;
+    border: 1px solid #e3e7f1;
+    border-radius: 4px;
+    background: #fff;
+}
+
+table.mappingTable {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 14px;
+    line-height: 1.4;
+}
+
+table.mappingTable th {
+    position: sticky;
+    top: 0;
+    background: #f3f5fa;
+    text-align: left;
+    font-weight: 600;
+    padding: 6px 10px;
+    border-bottom: 1px solid #d9deea;
+    white-space: nowrap;
+}
+
+table.mappingTable td {
+    padding: 5px 10px;
+    border-bottom: 1px solid #eef1f8;
+    vertical-align: top;
+}
+
+table.mappingTable a {
+    text-decoration: none;
+}
+
+table.mappingTable a:hover {
+    text-decoration: underline;
+}
+
+table.mappingTable tr.isMatch td {
+    background: #f0f8f2;
+}
+
+table.mappingTable td.matchMark {
+    width: 1.5em;
+    text-align: center;
+    font-weight: 700;
+}
+
+table.mappingTable tr.isMatch td.matchMark {
+    color: #1f7a3a;
+}
+
+table.mappingTable tr.noMatch td.matchMark {
+    color: #9ca3af;
+}
+
+table.mappingTable td.relation {
+    white-space: nowrap;
+    color: #374151;
+}
+
+.termId {
+    margin-left: 4px;
+    font-size: 12px;
+    color: #6b7280;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+}
+
+.countedNote {
+    display: block;
+    font-size: 12px;
+    color: #6b7280;
+    font-style: italic;
+}
+
+details.unmappedTerms {
+    margin-top: 10px;
+    font-size: 14px;
+}
+
+details.unmappedTerms summary {
+    cursor: pointer;
+    color: #1C2A66;
+}
+
+details.unmappedTerms ul {
+    margin: 6px 0 0;
+    padding-left: 20px;
+    columns: 2 18rem;
+    line-height: 1.5;
+}
+
+details.unmappedTerms li {
+    break-inside: avoid;
+}
+
+.mappingView .mappingKey {
+    margin: 0 0 8px;
+    max-width: 160ch;
+    font-size: 13px;
+    color: #4b5563;
+    line-height: 1.45;
+}
+
+table.mappingTable th:first-child {
+    white-space: normal;
+    font-size: 12px;
+    width: 5.5em;
+}
+
+/* Semantic similarity in the term mapping */
+.mappingSection + .mappingSection {
+    margin-top: 14px;
+}
+
+table.mappingTable tr.simFull td {
+    background: #e8f5ec;
+}
+
+table.mappingTable tr.simHigh td {
+    background: #f4faf6;
+}
+
+table.mappingTable td.simCell {
+    white-space: nowrap;
+    min-width: 9rem;
+}
+
+.simBar {
+    display: inline-block;
+    width: 3.5rem;
+    height: 0.5rem;
+    margin-right: 6px;
+    vertical-align: middle;
+    background: #e5e7eb;
+    border-radius: 3px;
+    overflow: hidden;
+}
+
+.simBar > span {
+    display: block;
+    height: 100%;
+    background: #1f7a3a;
+}
+
+tr.simLow .simBar > span {
+    background: #9ca3af;
+}
+
+.simValue {
+    font-variant-numeric: tabular-nums;
+    font-weight: 600;
+}
+
+.linkNote {
+    display: block;
+    font-size: 12px;
+    color: #6b7280;
+    white-space: normal;
+}
+
+
+/* Transcript alignment beneath a Variants Evaluated row */
+.alignmentView {
+    padding: 10px 14px 14px;
+    background: #fbfcfe;
+    border-left: 3px solid #1C2A66;
+    max-width: 100%;
+}
+
+.alignmentView .alignSummary {
+    margin: 0 0 4px;
+    max-width: 160ch;
+    line-height: 1.5;
+}
+
+.alignmentView .alignStats,
+.alignmentView .alignNote,
+.alignmentView .alignKey {
+    margin: 0 0 6px;
+    font-size: 13px;
+    color: #4b5563;
+}
+
+.alignmentView .alignGaps {
+    margin: 0 0 8px;
+    padding-left: 20px;
+    font-size: 13px;
+}
+
+.alignmentView .alignPicker {
+    display: block;
+    margin-bottom: 8px;
+    font-size: 13px;
+}
+
+.alignScroll {
+    max-height: 32rem;
+    overflow: auto;
+    border: 1px solid #e3e7f1;
+    border-radius: 4px;
+    background: #fff;
+    margin-bottom: 6px;
+}
+
+pre.alignText {
+    margin: 0;
+    padding: 8px 10px;
+    font-family: Consolas, Menlo, monospace;
+    font-size: 12px;
+    line-height: 1.35;
+    color: #333;
+}
+
+.alignmentView .alnVariant {
+    background: #ffe9a8;
+}
+
+.alignmentView .alnVariant.alnTarget {
+    background: #d7e8fa;
+}
+
+.alignmentView .alnDiff {
+    color: #b42318;
+    font-weight: 700;
+}
+
+.alignmentView button.alignFull,
+.alignmentView button.alignWindow,
+.alignActions button.alignClose {
+    margin-top: 4px;
+    font-size: 13px;
+    padding: 5px 10px;
+}
+
+
+/* Transcript overview beneath a scoring row: all of an allele's transcripts on the query's numbering */
+.txOverview {
+    padding: 10px 14px 14px;
+    background: #fbfcfe;
+    border-left: 3px solid #1C2A66;
+}
+
+.txOverview .alignSummary {
+    margin: 0 0 10px;
+    max-width: 160ch;
+    line-height: 1.5;
+    white-space: normal;
+}
+
+.txOverview .alignKey,
+.txOverview .alignNote {
+    margin: 8px 0 0;
+    font-size: 13px;
+    color: #4b5563;
+    white-space: normal;
+}
+
+.ovChart {
+    display: flex;
+    flex-direction: column;
+    min-width: 640px;
+}
+
+.ovRow {
+    display: flex;
+    align-items: center;
+    min-height: 34px;
+    border-top: 1px solid #eef1f6;
+}
+
+.ovRow.ovAxisRow {
+    border-top: none;
+    min-height: 20px;
+}
+
+.ovRow.ovQuery {
+    background: #f1f4fa;
+}
+
+.ovRow.ovCurrent {
+    background: #fff8e1;
+}
+
+.ovLabel {
+    flex: 0 0 270px;
+    padding: 3px 12px 3px 4px;
+    font-size: 12px;
+    line-height: 1.3;
+    white-space: normal;
+}
+
+.ovLabel strong {
+    display: block;
+    font-family: Consolas, Menlo, monospace;
+    font-weight: 600;
+}
+
+.ovLabel span {
+    color: #4b5563;
+}
+
+.ovTrack {
+    position: relative;
+    flex: 1 1 auto;
+    height: 30px;
+    margin-right: 28px;
+}
+
+.ovAxis {
+    height: 18px;
+    border-bottom: 1px solid #9aa5b8;
+}
+
+.ovTick {
+    position: absolute;
+    bottom: 2px;
+    transform: translateX(-50%);
+    font-size: 11px;
+    color: #4b5563;
+}
+
+.ovBlock {
+    position: absolute;
+    top: 11px;
+    height: 9px;
+    min-width: 2px;
+    background: #587da1;
+    border-radius: 2px;
+}
+
+.ovQuery .ovBlock {
+    background: #1C2A66;
+}
+
+.ovLine {
+    position: absolute;
+    top: 15px;
+    height: 0;
+    border-top: 1px dashed #8a94a6;
+}
+
+.ovGuide {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    border-left: 1px dashed #b45309;
+}
+
+.ovInsert {
+    position: absolute;
+    top: 0;
+    transform: translateX(-50%);
+    font-size: 10px;
+    color: #7c3aed;
+    line-height: 1;
+    padding-top: 1px;
+}
+
+.ovInsert::after {
+    content: '';
+    display: block;
+    margin: 1px auto 0;
+    width: 0;
+    height: 0;
+    border-left: 4px solid transparent;
+    border-right: 4px solid transparent;
+    border-top: 6px solid #7c3aed;
+}
+
+.ovMark {
+    position: absolute;
+    top: 8px;
+    height: 15px;
+    width: 0;
+    border-left: 3px solid;
+    transform: translateX(-1.5px);
+}
+
+.ovMark span {
+    position: absolute;
+    left: 5px;
+    top: -6px;
+    font-size: 11px;
+    font-weight: 600;
+    white-space: nowrap;
+    background: rgba(255, 255, 255, 0.85);
+    padding: 0 2px;
+}
+
+.ovMark.ovOn { border-color: #15803d; color: #15803d; }
+.ovMark.ovOff { border-color: #c2410c; color: #c2410c; }
+
+.ovKeyBlock, .ovKeyLine, .ovKeyInsert, .ovKeyMark {
+    display: inline-block;
+    vertical-align: middle;
+    margin: 0 4px 0 10px;
+}
+
+.ovKeyBlock { width: 18px; height: 8px; background: #587da1; border-radius: 2px; }
+.ovKeyLine { width: 18px; border-top: 1px dashed #8a94a6; }
+.ovKeyInsert { width: 0; height: 0; border-left: 4px solid transparent; border-right: 4px solid transparent; border-top: 6px solid #7c3aed; }
+.ovKeyMark { width: 0; height: 12px; border-left: 3px solid; }
+.ovKeyMark.ovOn { border-color: #15803d; }
+.ovKeyMark.ovOff { border-color: #c2410c; }
+
+.txOverview {
+    overflow-x: auto;
+}
+
+
+/* Pfam domains on the alignment views */
+.domainLegend {
+    margin: 0 0 8px;
+    font-size: 12px;
+    line-height: 1.8;
+    white-space: normal;
+}
+
+.domainKey {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    margin-right: 14px;
+}
+
+.domainSwatch {
+    display: inline-block;
+    width: 14px;
+    height: 8px;
+    border-radius: 2px;
+}
+
+.ovDomain {
+    position: absolute;
+    height: 5px;
+    min-width: 2px;
+    border-radius: 1px;
+    opacity: 0.9;
+}
+
+.alignmentView .alnDomain {
+    font-size: 11px;
+}
+
+/* Equivalency tier in the scoring table: the tier, then what it rests on */
+.tierValue {
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.tierBasis {
+    margin-top: 2px;
+    min-width: 13em;
+}
+
+.tierNote {
+    font-size: 12px;
+    color: #5f6b7a;
+}
+
+/* Label entered with a submitted variant */
+.variantLabel {
+    color: #5f6b7a;
+    font-size: 0.9em;
+    margin-left: 4px;
+}
+
+.sidebar-button.active .variantLabel {
+    color: inherit;
+    opacity: 0.8;
+}
+
+/* Wraps to the width the rest of the input box sets, instead of widening it */
+.searchContainer .wrapToBox {
+    width: 0;
+    min-width: 100%;
+}
+
+/* Information button beside a section heading, and the window it opens */
+.infoButton {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 20px;
+    height: 20px;
+    margin-left: 6px;
+    padding: 0;
+    border: 1.5px solid #587da1;
+    border-radius: 50%;
+    background: #fff;
+    color: #587da1;
+    font: italic 700 13px Georgia, serif;
+    vertical-align: middle;
+    cursor: pointer;
+}
+
+.infoButton:hover,
+.infoButton:focus-visible {
+    background: #587da1;
+    color: #fff;
+}
+
+.infoDialog {
+    width: min(760px, calc(100vw - 32px));
+    max-height: 85vh;
+    padding: 0;
+    border: 2px solid #587da1;
+    border-radius: 8px;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25);
+    font-size: 14px;
+    line-height: 1.45;
+}
+
+.infoDialog::backdrop {
+    background: rgba(20, 30, 45, 0.4);
+}
+
+.infoDialogHeader {
+    position: sticky;
+    top: 0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 10px 16px;
+    background: #d3e2f1;
+    border-bottom: 1px solid #587da1;
+}
+
+.infoDialogHeader h3 {
+    margin: 0;
+    font-size: 16px;
+}
+
+.infoClose {
+    border: none;
+    background: none;
+    font-size: 24px;
+    line-height: 1;
+    padding: 0 4px;
+    cursor: pointer;
+    color: #333;
+}
+
+.infoDialogBody {
+    padding: 4px 16px 12px;
+}
+
+.infoDialogBody h4 {
+    margin: 14px 0 6px;
+}
+
+.infoDialogBody dt {
+    font-weight: 600;
+    margin-top: 8px;
+}
+
+.infoDialogBody dd {
+    margin: 2px 0 0 16px;
+}
+
+.infoDialogBody ul {
+    margin: 4px 0;
+    padding-left: 18px;
+}
+
+.infoTiers {
+    border-collapse: collapse;
+    width: 100%;
+}
+
+.infoTiers th,
+.infoTiers td {
+    border: 1px solid #c5d2e0;
+    padding: 4px 8px;
+    text-align: left;
+    vertical-align: top;
+}
+
+.infoTiers th {
+    background: #eef3f9;
+}
+
+.infoTiers td:first-child {
+    text-align: center;
+    font-weight: 600;
+}
+
+/* Clear: a secondary button beside Submit */
+#clearButton {
+    margin-left: 8px;
+    background-color: #fff;
+    color: #587da1;
+    border: 1.5px solid #587da1;
+}
+
+#clearButton:hover {
+    background-color: #eef3f9;
+    color: #1C2A66;
+}
+
+/* Download and Load Results side by side */
+.resultsFileButtons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+/* Bottom row of an alignment or transcript overview: Close sits beside the other
+   buttons, not at the far right, which can be off screen when the table is wider than the window */
+.alignActions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    /* Stays in view when the table is scrolled sideways */
+    width: max-content;
+    position: sticky;
+    left: 8px;
+}
+
+.alignActions button.alignClose {
+    font-size: 13px;
+    padding: 5px 10px;
+}
+
+/* Tab mark between a variant and its label in the examples */
+.exampleTab {
+    margin: 0 4px;
+    color: #8a96a8;
+}
+
+/* Scoring table: tier chips and criterion circles */
+.tierChip { display: inline-block; border-radius: 4px; padding: 1px 8px; font-size: 12px; font-weight: 700; white-space: nowrap; }
+.critMark { display: inline-block; width: 12px; height: 12px; border-radius: 50%; vertical-align: middle; box-sizing: border-box; }
+.critYes { background: #1f2937; }
+.critNo { border: 1.5px solid #4b5563; background: #fff; }
+.critNa { width: 11px; height: 0; border-radius: 0; border-top: 1.5px solid #6b7280; }
+#scoresTable td:has(> .critMark) { text-align: center; }
+.criteriaKey { font-size: 13px; color: #4b5563; margin: 0 0 6px; }
+.criteriaKey .critMark { margin: 0 4px 0 12px; }
+.criteriaKey .critMark:first-child { margin-left: 0; }
+.criteriaTiers { margin-left: 20px; }
+.visuallyHidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* What the tool does, under the page title, with a hover explanation of "equivalent" */
+.siteIntro {
+    max-width: 1120px;
+    margin: -6px auto 18px;
+    padding: 0 16px;
+    text-align: center;
+    font-size: 16px;
+    line-height: 1.5;
+    color: #333;
+}
+
+.equivInfo {
+    position: relative;
+    display: inline-block;
+}
+
+.equivIcon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 20px;
+    height: 20px;
+    margin-left: 4px;
+    border: 1.5px solid #587da1;
+    border-radius: 50%;
+    background: #fff;
+    color: #587da1;
+    font: italic 700 13px Georgia, serif;
+    vertical-align: middle;
+    cursor: help;
+}
+
+.equivInfo:hover .equivIcon,
+.equivIcon:focus-visible {
+    background: #587da1;
+    color: #fff;
+    outline: none;
+}
+
+.equivTip {
+    visibility: hidden;
+    opacity: 0;
+    position: absolute;
+    z-index: 20;
+    top: calc(100% + 8px);
+    right: -12px;
+    width: min(440px, calc(100vw - 32px));
+    padding: 12px 14px;
+    border: 1.5px solid #587da1;
+    border-radius: 8px;
+    background: #fff;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
+    color: #333;
+    font-size: 14px;
+    line-height: 1.45;
+    text-align: left;
+    transition: opacity 0.15s ease-in-out;
+}
+
+/* Shown on hover over the icon or the tip itself, and on keyboard focus */
+.equivInfo:hover .equivTip,
+.equivInfo:focus-within .equivTip {
+    visibility: visible;
+    opacity: 1;
+}
+
+/* Keeps the tip open while the pointer crosses the gap from the icon to it */
+.equivTip::before {
+    content: '';
+    position: absolute;
+    top: -10px;
+    left: 0;
+    right: 0;
+    height: 10px;
+}
+
+/* Narrow screens: centre the tip in the window so it isn't cut off */
+@media (max-width: 700px) {
+    .equivTip {
+        position: fixed;
+        top: 50%;
+        left: 16px;
+        right: 16px;
+        width: auto;
+        transform: translateY(-50%);
+    }
+}

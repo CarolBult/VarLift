@@ -12,10 +12,23 @@ app/vep/
 
 # Downloaded and generated files (regenerate with data_refresh.py)
 app/data/Ensembl/*.gff3.gz
+app/data/Ensembl/*.fa.gz
+app/data/Ensembl/mysql/
+app/data/Ensembl/*_cds_data.parquet
+app/data/Ensembl/*_domain_data.parquet
+app/data/Ensembl/*_exon_data.parquet
+app/data/Ensembl/*_protein_data.parquet
+app/data/MGI/MGI_PhenoGenoMP.rpt
+app/data/MGI/MGI_PhenotypicAllele.rpt
+app/data/MGI/MRK_List2.rpt
 app/data/MONDO/*.obo
+app/data/MGI/mp.obo
 app/data/MGI/mp_hp_mgi_all.sssom.tsv
 app/data/HPO/
 app/data/InterPro/
+
+# Logs and local artifacts
+*.save
 
 # Linux conda environment generated from environment.yml (see WINDOWS.md)
 environment-linux.yml

@@ -106,20 +106,178 @@ def parse_ensembl_gff3(gff3_path, species):
         species. str. 'human' or 'mouse'.
     '''
     cols = ['seqid','source','type','start','end','score','strand','phase','attributes'] # Current gff3 formatting
-    gene_df = pd.read_csv(gff3_path, sep='\t', comment='#', compression='gzip', header=None, names=cols, low_memory=False)
-    gene_df = gene_df[(gene_df['type'] == 'gene')]
+    gff_df = pd.read_csv(gff3_path, sep='\t', comment='#', compression='gzip', header=None, names=cols, low_memory=False)
+    gene_df = gff_df[(gff_df['type'] == 'gene')].copy()
+
+    # Each gene's Ensembl canonical transcript (the MANE Select transcript for human genes that have one).
+    # Mouse queries map the submitted residue onto it to choose ClinVar candidates.
+    canonical = gff_df.loc[gff_df['attributes'].str.contains('Ensembl_canonical', na=False), 'attributes'] \
+        .str.extract(r'^ID=transcript:([^;]+);Parent=gene:([^;]+)').dropna()
+    del gff_df
 
     # Extract fields using regex
     gene_df['Name'] = gene_df['attributes'].str.extract(r'Name=([^;]+)')
     gene_df['description'] = gene_df['attributes'].str.extract(r'description=([^;]+)')[0].apply(
-        lambda x: unquote(x) if isinstance(x, str) else x)
+    lambda x: unquote(x) if isinstance(x, str) else x)
+    #gene_df['description'] = gene_df['attributes'].str.extract(r'description=([^;]+)')
     gene_df['biotype'] = gene_df['attributes'].str.extract(r'biotype=([^;]+)')
     gene_df['gene_id'] = gene_df['attributes'].str.extract(r'ID=gene:([^;]+)')
+    gene_df['canonical_transcript'] = gene_df['gene_id'].map(dict(zip(canonical[1], canonical[0])))
 
     # Keep only needed columns
-    gene_df = gene_df[['Name', 'description', 'biotype', 'seqid', 'start', 'end', 'strand', 'gene_id']]
+    gene_df = gene_df[['Name', 'description', 'biotype', 'seqid', 'start', 'end', 'strand', 'gene_id',
+                       'canonical_transcript']]
 
     gene_df.to_parquet(config['paths'][f'{species}_gene_pqt'])
+
+
+def parse_ensembl_exons(gff3_path, species):
+    '''
+    Parses Ensembl GFF3 file to extract exon coordinates per transcript and saves them
+    as a parquet file. Used to place intronic variants relative to the nearest exon.
+
+    Parameters:
+        gff3_path. str. Path to gff3 file.
+        species. str. 'human' or 'mouse'.
+    '''
+    cols = ['seqid','source','type','start','end','score','strand','phase','attributes']
+    gff_df = pd.read_csv(gff3_path, sep='\t', comment='#', compression='gzip', header=None, names=cols,
+                         usecols=['seqid', 'type', 'start', 'end', 'strand', 'attributes'], low_memory=False,
+                         dtype={'seqid': str})
+
+    # Transcript -> gene, so a gene's exons can be found (e.g. whether a variant lies in an exon of an overlapping gene)
+    transcript_rows = gff_df.loc[gff_df['attributes'].str.startswith('ID=transcript:', na=False), 'attributes']
+    transcripts = transcript_rows.str.extract(r'^ID=transcript:([^;]+);Parent=gene:([^;]+)').dropna()
+    transcript_gene = dict(zip(transcripts[0], transcripts[1]))
+
+    exon_df = gff_df[gff_df['type'] == 'exon'].copy()
+
+    exon_df['transcript_id'] = exon_df['attributes'].str.extract(r'Parent=transcript:([^;]+)', expand=False)
+    exon_df['rank'] = exon_df['attributes'].str.extract(r'rank=(\d+)', expand=False).astype(int)
+    exon_df['gene_id'] = exon_df['transcript_id'].map(transcript_gene)
+
+    exon_df = exon_df[['transcript_id', 'rank', 'start', 'end', 'strand', 'seqid', 'gene_id']].dropna(subset=['transcript_id'])
+
+    # Each exon's coding part as 1-based positions in the transcript's CDS (cds_start, cds_end),
+    # so an intron can be placed by where it splits the coding sequence. Used to match introns
+    # between human and mouse through the protein alignment rather than by intron number.
+    cds = gff_df[gff_df['type'] == 'CDS'][['start', 'end', 'strand', 'attributes']].copy()
+    del gff_df
+    cds['transcript_id'] = cds['attributes'].str.extract(r'Parent=transcript:([^;]+)', expand=False)
+    cds = cds.drop(columns='attributes').dropna(subset=['transcript_id'])
+    # Transcript order: ascending on the + strand, descending on the - strand
+    cds['_key'] = cds['start'].where(cds['strand'] == '+', -cds['start'])
+    cds = cds.sort_values(['transcript_id', '_key'])
+    length = cds['end'] - cds['start'] + 1
+    cds['cds_end'] = length.groupby(cds['transcript_id']).cumsum()
+    cds['cds_start'] = cds['cds_end'] - length + 1
+    # A CDS segment lies within one exon; segments run through consecutive exon ranks, so
+    # the first segment's exon fixes the rank of the rest
+    cds['_n'] = cds.groupby('transcript_id').cumcount()
+    first = cds[cds['_n'] == 0][['transcript_id', 'start', 'end']].merge(
+        exon_df[['transcript_id', 'rank', 'start', 'end']], on='transcript_id', suffixes=('', '_exon'))
+    first = first[(first['start_exon'] <= first['start']) & (first['end'] <= first['end_exon'])]
+    cds['rank'] = cds['transcript_id'].map(dict(zip(first['transcript_id'], first['rank']))) + cds['_n']
+    cds = cds.dropna(subset=['rank']).astype({'rank': int})
+    exon_df = exon_df.merge(cds[['transcript_id', 'rank', 'cds_start', 'cds_end']], on=['transcript_id', 'rank'], how='left')
+
+    exon_df.to_parquet(config['paths'][f'{species}_exon_pqt'], index=False)
+
+
+def _read_ensembl_fasta(fasta_path, id_pattern):
+    '''(transcript ID, sequence) for each record of a gzipped Ensembl FASTA, the ID taken from the header by id_pattern.'''
+    rows = []
+    transcript, sequence = None, []
+    with gzip.open(fasta_path, 'rt') as f:
+        for line in f:
+            if line.startswith('>'):
+                if transcript:
+                    rows.append((transcript, ''.join(sequence)))
+                match = re.search(id_pattern, line)
+                transcript, sequence = (match.group(1) if match else None), []
+            else:
+                sequence.append(line.strip())
+        if transcript:
+            rows.append((transcript, ''.join(sequence)))
+    return pd.DataFrame(rows, columns=['transcript_id', 'sequence']).drop_duplicates('transcript_id')
+
+
+def parse_ensembl_peptides(pep_path, species):
+    '''
+    Parses an Ensembl peptide FASTA to extract each transcript's protein sequence and
+    saves it as a parquet file. Used to align homologous proteins so residue positions
+    can be compared across species.
+
+    Parameters:
+        pep_path. str. Path to gzipped pep.all FASTA file.
+        species. str. 'human' or 'mouse'.
+    '''
+    protein_df = _read_ensembl_fasta(pep_path, r'transcript:(\S+?)(?:\.\d+)?(?:\s|$)')
+    protein_df.to_parquet(config['paths'][f'{species}_protein_pqt'], index=False)
+
+
+def parse_ensembl_cds(cds_path, species):
+    '''
+    Parses an Ensembl CDS FASTA (headers start with the versioned transcript ID) to
+    extract each transcript's coding sequence and saves it as a parquet file. Used to
+    show the codons beneath a protein alignment.
+
+    Parameters:
+        cds_path. str. Path to gzipped cds.all FASTA file.
+        species. str. 'human' or 'mouse'.
+    '''
+    cds_df = _read_ensembl_fasta(cds_path, r'^>(\S+?)(?:\.\d+)?(?:\s|$)')
+    cds_df.to_parquet(config['paths'][f'{species}_cds_pqt'], index=False)
+
+
+def parse_ensembl_domains(mysql_dir, species):
+    '''
+    Parses the Pfam protein features of an Ensembl core database dump (the
+    analysis, translation, transcript and protein_feature tables) into each
+    transcript's Pfam domains with their residue ranges, saved as a parquet file.
+    Used to draw domains on the transcript alignment views.
+
+    Parameters:
+        mysql_dir. str. Directory holding the four gzipped table dumps.
+        species. str. 'human' or 'mouse'.
+    '''
+    def table(name, columns, usecols):
+        return pd.read_csv(Path(mysql_dir) / f'{name}.txt.gz', sep='\t', header=None, names=columns,
+                           usecols=usecols, quoting=3, na_values='\\N', keep_default_na=False, low_memory=False)
+
+    analysis = table('analysis', ['analysis_id', 'created', 'logic_name', 'db', 'db_version', 'db_file', 'program',
+                                  'program_version', 'program_file', 'parameters', 'module', 'module_version',
+                                  'gff_source', 'gff_feature'], ['analysis_id', 'logic_name'])
+    pfam_ids = set(analysis.loc[analysis['logic_name'].str.lower() == 'pfam', 'analysis_id'])
+
+    features = table('protein_feature', ['protein_feature_id', 'translation_id', 'seq_start', 'seq_end', 'hit_start',
+                                         'hit_end', 'hit_name', 'analysis_id', 'score', 'evalue', 'perc_ident',
+                                         'external_data', 'hit_description', 'cigar_line', 'align_type'],
+                     ['translation_id', 'seq_start', 'seq_end', 'hit_name', 'analysis_id', 'hit_description'])
+    features = features[features['analysis_id'].isin(pfam_ids)]
+
+    translations = table('translation', ['translation_id', 'transcript_id', 'seq_start', 'start_exon_id', 'seq_end',
+                                         'end_exon_id', 'stable_id', 'version', 'created_date', 'modified_date'],
+                         ['translation_id', 'transcript_id'])
+    transcripts = table('transcript', ['transcript_id', 'gene_id', 'analysis_id', 'seq_region_id', 'seq_region_start',
+                                       'seq_region_end', 'seq_region_strand', 'display_xref_id', 'source', 'biotype',
+                                       'description', 'is_current', 'canonical_translation_id', 'stable_id', 'version',
+                                       'created_date', 'modified_date'], ['transcript_id', 'stable_id'])
+
+    domains = (features.merge(translations, on='translation_id')
+                       .merge(transcripts.rename(columns={'transcript_id': 'tid', 'stable_id': 'transcript_id'}),
+                              left_on='transcript_id', right_on='tid', suffixes=('_internal', '')))
+    domains = domains.rename(columns={'hit_name': 'domain_id', 'seq_start': 'start', 'seq_end': 'end'})
+
+    # Pfam's descriptive family names (Ensembl stores the short IDs, e.g. PK_Tyr_Ser-Thr) and clans,
+    # which group related families such as the two protein kinase models PF00069 and PF07714
+    clans = pd.read_csv(config['paths']['pfam_clans'], sep='\t', header=None, compression='gzip', quoting=3,
+                        names=['domain_id', 'clan', 'clan_name', 'short_name', 'description'])
+    domains = domains.merge(clans[['domain_id', 'clan', 'description']], on='domain_id', how='left')
+    domains['name'] = domains['description'].fillna(domains['hit_description'])
+    domains = (domains[['transcript_id', 'domain_id', 'name', 'clan', 'start', 'end']]
+               .drop_duplicates().sort_values(['transcript_id', 'start']))
+    domains.to_parquet(config['paths'][f'{species}_domain_pqt'], index=False)
 
 
 def parse_ncbi_variant_summary(summary_path, output_path):
@@ -134,7 +292,8 @@ def parse_ncbi_variant_summary(summary_path, output_path):
     cols = ['#AlleleID', 'Type', 'Name', 'GeneSymbol', 'HGNC_ID', 
         'ClinSigSimple', 'PhenotypeIDS', 'PhenotypeList', 
         'Assembly', 'Chromosome', 'Start', 'Stop', 
-        'ReferenceAllele', 'AlternateAllele']
+        'ReferenceAllele', 'AlternateAllele',
+        'PositionVCF', 'ReferenceAlleleVCF', 'AlternateAlleleVCF']
 
     var = pd.read_csv(summary_path, sep='\t', usecols=cols)
 

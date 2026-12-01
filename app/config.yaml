@@ -12,20 +12,34 @@ data:
 
   hpoa: "https://purl.obolibrary.org/obo/hp/hpoa/phenotype.hpoa"
   genes_to_phenotype: "https://purl.obolibrary.org/obo/hp/hpoa/genes_to_phenotype.txt"
+  hp_obo: "https://purl.obolibrary.org/obo/hp.obo"
+  mp_obo: "https://purl.obolibrary.org/obo/mp.obo"
 
   mgi_alleles: "https://fms.alliancegenome.org/download/VARIANT-ALLELE_NCBITaxon10090.tsv.gz"
   mgi_homology: "https://www.informatics.jax.org/downloads/reports/HOM_ProteinCoding.rpt"
   mgi_disease: "https://www.informatics.jax.org/downloads/reports/MGI_DiseaseMouseModel.rpt"
   mgi_phenotype: "https://www.informatics.jax.org/downloads/reports/ALL_Phenotype.rpt"
+  mgi_genotype_phenotype: "https://www.informatics.jax.org/downloads/reports/MGI_PhenoGenoMP.rpt"
+  mgi_markers: "https://www.informatics.jax.org/downloads/reports/MRK_List2.rpt"
+  mgi_phenotypic_alleles: "https://www.informatics.jax.org/downloads/reports/MGI_PhenotypicAllele.rpt"
 
   clinvar_vcf: "https://ftp.ncbi.nlm.nih.gov/pub/clinvar/vcf_GRCh38/clinvar.vcf.gz"
   clinvar_tbi: "https://ftp.ncbi.nlm.nih.gov/pub/clinvar/vcf_GRCh38/clinvar.vcf.gz.tbi"
 
   ncbi_var_summary: "https://ftp.ncbi.nlm.nih.gov/pub/clinvar/tab_delimited/variant_summary.txt.gz"
 
-  ensemble_version: "115"
+  ensemble_version: "116"
   ensembl_hum_gff3: "https://ftp.ensembl.org/pub/release-{ensemble_version}/gff3/homo_sapiens/Homo_sapiens.GRCh38.{ensemble_version}.gff3.gz"
   ensembl_mus_gff3: "https://ftp.ensembl.org/pub/release-{ensemble_version}/gff3/mus_musculus/Mus_musculus.GRCm39.{ensemble_version}.gff3.gz"
+  ensembl_hum_pep: "https://ftp.ensembl.org/pub/release-{ensemble_version}/fasta/homo_sapiens/pep/Homo_sapiens.GRCh38.pep.all.fa.gz"
+  ensembl_mus_pep: "https://ftp.ensembl.org/pub/release-{ensemble_version}/fasta/mus_musculus/pep/Mus_musculus.GRCm39.pep.all.fa.gz"
+  ensembl_hum_cds: "https://ftp.ensembl.org/pub/release-{ensemble_version}/fasta/homo_sapiens/cds/Homo_sapiens.GRCh38.cds.all.fa.gz"
+  ensembl_mus_cds: "https://ftp.ensembl.org/pub/release-{ensemble_version}/fasta/mus_musculus/cds/Mus_musculus.GRCm39.cds.all.fa.gz"
+  # Core database table dumps holding protein domain (Pfam) positions; {table} is analysis, translation, transcript or protein_feature
+  # Pfam family descriptions and clans, for the domain names shown on the alignment views
+  pfam_clans: "https://ftp.ebi.ac.uk/pub/databases/Pfam/current_release/Pfam-A.clans.tsv.gz"
+  ensembl_hum_core_table: "https://ftp.ensembl.org/pub/release-{ensemble_version}/mysql/homo_sapiens_core_{ensemble_version}_38/{table}.txt.gz"
+  ensembl_mus_core_table: "https://ftp.ensembl.org/pub/release-{ensemble_version}/mysql/mus_musculus_core_{ensemble_version}_39/{table}.txt.gz"
 
 
 paths:
@@ -46,6 +60,9 @@ paths:
   mgi_homology: "app/data/MGI/HOM_ProteinCoding.rpt"
   mgi_disease: "app/data/MGI/MGI_DiseaseMouseModel.rpt"
   mgi_phenotype: "app/data/MGI/ALL_Phenotype.rpt"
+  mgi_genotype_phenotype: "app/data/MGI/MGI_PhenoGenoMP.rpt"
+  mgi_markers: "app/data/MGI/MRK_List2.rpt"
+  mgi_phenotypic_alleles: "app/data/MGI/MGI_PhenotypicAllele.rpt"
 
   mondo_obo: "app/data/MONDO/mondo.obo"
   mondo_xref_map: "app/data/MONDO/mondo_xref_map.json"
@@ -53,11 +70,28 @@ paths:
 
   hpoa: "app/data/HPO/phenotype.hpoa"
   genes_to_phenotype: "app/data/HPO/genes_to_phenotype.txt"
+  hp_obo: "app/data/HPO/hp.obo"
+  mp_obo: "app/data/MGI/mp.obo"
 
   ensembl_hum_gff3: "app/data/Ensembl/Homo_sapiens.GRCh38.{ensemble_version}.gff3.gz"
   ensembl_mus_gff3: "app/data/Ensembl/Mus_musculus.GRCm39.{ensemble_version}.gff3.gz"
+  ensembl_hum_pep: "app/data/Ensembl/Homo_sapiens.GRCh38.{ensemble_version}.pep.all.fa.gz"
+  ensembl_mus_pep: "app/data/Ensembl/Mus_musculus.GRCm39.{ensemble_version}.pep.all.fa.gz"
+  ensembl_hum_cds: "app/data/Ensembl/Homo_sapiens.GRCh38.{ensemble_version}.cds.all.fa.gz"
+  ensembl_mus_cds: "app/data/Ensembl/Mus_musculus.GRCm39.{ensemble_version}.cds.all.fa.gz"
+  pfam_clans: "app/data/InterPro/Pfam-A.clans.tsv.gz"
+  ensembl_hum_core_dir: "app/data/Ensembl/mysql/homo_sapiens_core_{ensemble_version}_38"
+  ensembl_mus_core_dir: "app/data/Ensembl/mysql/mus_musculus_core_{ensemble_version}_39"
   mouse_gene_pqt: "app/data/Ensembl/mouse_gene_data.parquet"
   human_gene_pqt: "app/data/Ensembl/human_gene_data.parquet"
+  mouse_exon_pqt: "app/data/Ensembl/mouse_exon_data.parquet"
+  human_exon_pqt: "app/data/Ensembl/human_exon_data.parquet"
+  mouse_protein_pqt: "app/data/Ensembl/mouse_protein_data.parquet"
+  human_protein_pqt: "app/data/Ensembl/human_protein_data.parquet"
+  mouse_cds_pqt: "app/data/Ensembl/mouse_cds_data.parquet"
+  human_cds_pqt: "app/data/Ensembl/human_cds_data.parquet"
+  mouse_domain_pqt: "app/data/Ensembl/mouse_domain_data.parquet"
+  human_domain_pqt: "app/data/Ensembl/human_domain_data.parquet"
 
   apptainer_main: "/main"
   apptainer_cache: "/opt/vep/.vep"
@@ -68,3 +102,14 @@ logging:
   file: "app/mapping.log"
   level: "INFO"
   format: "%(asctime)s - %(levelname)s - %(message)s"
+
+scoring:
+  # Truncating variants (stop_gained, frameshift) whose stop codons are within this many residues
+  # of each other, through the protein alignment, rank as Tier 2 (nearby truncation)
+  truncation_window: 10
+  # An aligned residue is uncertain when fewer than this fraction of the residues within
+  # alignment_flank of the query residue align to identical residues (unrelated proteins
+  # average ~0.14; human-mouse orthologs are usually above 0.8). An identical change at an
+  # uncertain residue ranks as Tier 2 instead of Tier 1
+  alignment_flank: 10
+  min_local_identity: 0.3
