@@ -154,7 +154,8 @@ Each row follows one mouse phenotype through the calculation:
 2. **Translated to (HPO).** The HPO term the mouse phenotype becomes.
 3. **Closest disease term (HPO).** The human disease term that is most similar to it.
 4. **Similarity.** The similarity between the two terms, from 0 (unrelated, or related only through a broad organ-system category) to 1 (identical). The note underneath says how the terms are related, for example "mouse term is more general".
-5. **The arithmetic.** The score is the sum of weight × similarity divided by the sum of weights. In this example, 3.563 ÷ 7.25 = **0.49**.
+5. **The arithmetic.** The score is the average of two sides. The **mouse side** is the sum of weight × similarity divided by the sum of weights; in this example, 3.563 ÷ 7.25 = 0.49. The **human side** is shown under the table.
+6. **Human side.** Click it to list every disease (or gene) phenotype term with its closest mouse term and their similarity. The human side is the average of those similarities; in this example, 0.31. The score is (0.49 + 0.31) ÷ 2 = **0.40**.
 
 Rows shaded green have a similarity of 0.5 or more (darker for identical terms). The panel also lists MP terms that have no HPO translation, terms that are not scored, and "normal" annotations.
 
@@ -297,7 +298,7 @@ The **Align** and **Aligned Position** panels show this same alignment. In the A
 
 ## 5. How phenotype similarity is scored
 
-The phenotype score measures **how much of a mouse allele's phenotype is explained by the human phenotypes**. For human queries it is calculated separately for every evaluated mouse allele. For mouse queries it is calculated once, for the pooled phenotypes of all the mouse gene's alleles (see [Pooled gene score](#pooled-gene-score-mouse-queries) below). The steps are the same in both cases.
+The phenotype score measures **how closely a mouse allele's phenotype and a set of human phenotypes match, in both directions**: how much of the mouse phenotype the human terms explain, and how much of the human phenotype the mouse reproduces. For human queries it is calculated separately for every evaluated mouse allele. For mouse queries it is calculated once, for the pooled phenotypes of all the mouse gene's alleles (see [Pooled gene score](#pooled-gene-score-mouse-queries) below). The steps are the same in both cases.
 
 ### Step 1: Choose the mouse terms to score
 
@@ -332,14 +333,19 @@ Identical terms score 1. A parent and child score high. Terms that share only a 
 
 ### Step 4: Combine into a score
 
-**Score = Σ (weight × similarity) ÷ Σ weight**, summed over the allele's translated HPO terms.
+The score combines two sides, each from 0 to 1:
 
-The score runs from 0 to 1. It is **asymmetric**: it asks how much of the mouse phenotype the human terms account for, not how much of the human disease the mouse reproduces. A disease with many HPO terms is therefore not penalized for features the mouse was never examined for. The mouse terms that have no HPO translation are reported in **MP Terms Mapped to HPO** rather than lowering the score.
+- **Mouse side = Σ (weight × similarity) ÷ Σ weight**, summed over the allele's translated HPO terms, each paired with its closest human term (Step 3). It asks how much of the mouse phenotype the human terms account for.
+- **Human side = the average similarity of each human phenotype term to its closest translated mouse term.** It asks how much of the human phenotype the mouse reproduces. Only terms under "Phenotypic abnormality" (HP:0000118) are used, so inheritance, onset and other clinical modifiers, which no mouse term describes, are left out.
+
+**Score = (mouse side + human side) ÷ 2**, from 0 to 1.
+
+The mouse side alone cannot tell a mouse that reproduces a disease from one that shares a single feature with it: an allele with one well-matched term would score 1 against a disease with fifty features. The human side lowers the score for human features the mouse does not show, including features it was never examined for, so a score well below 1 is expected even for a good model. In the benchmark below, the two-way score ranked the right disease higher than the mouse side alone did. The mouse terms that have no HPO translation are reported in **MP Terms Mapped to HPO** rather than lowering the score.
 
 ### Variant score and gene score
 
 - **Variant Phenotype Score.** The human reference set is the HPO annotation of **each of the variant's diseases, one disease at a time**. The highest score is reported, with the disease(s) that reached it. Tied diseases are all listed, because no single disease is the better match.
-- **Gene Phenotype Score.** The human reference set is **every HPO term annotated to the human gene**, across all its diseases. A gene score well above the variant score suggests the mouse model resembles a different disease of the same gene.
+- **Gene Phenotype Score.** The human reference set is **every HPO term annotated to the human gene**, across all its diseases. Because a gene's terms span all its diseases, no single mouse model is expected to reproduce most of them, so the human side, and with it the gene score, is usually lower than the variant score. A gene score's mouse side well above the variant score's suggests the mouse model resembles a different disease of the same gene.
 
 ### Pooled gene score (mouse queries)
 
@@ -363,20 +369,50 @@ Acvr1 tm1Emsh (an R206H knock-in) compared with fibrodysplasia ossificans progre
 | … | | | | |
 | **Totals** | **7.25** | | | **3.563** |
 
-Score = 3.563 ÷ 7.25 = **0.49**. In other words, about half of the mouse phenotype, weighted by translation confidence, is accounted for by FOP's clinical features.
+Mouse side = 3.563 ÷ 7.25 = **0.49**: about half of the mouse phenotype, weighted by translation confidence, is accounted for by FOP's clinical features.
+
+FOP has 52 phenotypic-abnormality terms. Each is paired with its closest translated mouse term:
+
+| FOP phenotype | Closest mouse term (HPO) | Similarity |
+|---|---|---|
+| Osteochondroma | Osteochondroma | 1.00 |
+| Fused cervical vertebrae | Vertebral fusion | 0.93 |
+| Abnormal femoral neck morphology | Short femoral neck | 0.85 |
+| … | | |
+| Hip pain | none related | 0 |
+| **Sum over 52 terms** | | **16.333** |
+
+Human side = 16.333 ÷ 52 = **0.31**. Twenty of FOP's features, such as hip pain and limited neck movement, have no related mouse term.
+
+Score = (0.49 + 0.31) ÷ 2 = **0.40**.
 
 ### Comparison with PhenoDigm
 
-PhenoDigm (Smedley et al., 2013), used by MGI's Human–Mouse: Disease Connection and by Exomiser, also scores mouse models against human diseases by the semantic similarity of their phenotype terms. VarLift's score differs in four ways:
+PhenoDigm (Smedley et al., 2013), used by MGI's Human–Mouse: Disease Connection and by Exomiser, also scores mouse models against human diseases by the semantic similarity of their phenotype terms. Like PhenoDigm, VarLift compares the phenotypes in both directions. It differs in three ways:
 
 - **Crossing between species.** PhenoDigm compares MP and HPO terms directly through a cross-species phenotype ontology (OWLSim), so any mouse term can be matched to a human term through a shared ancestor. VarLift translates MP terms to HPO with MGI's curated mappings and weights each translation by its mapping type (Step 2). Mouse terms with no mapping are reported rather than matched through a distant ancestor.
 - **Scoring a pair of terms.** PhenoDigm scores a pair as √(Jaccard × IC), the geometric mean of the overlap of the two terms' ancestors and the information content of their most informative shared ancestor. VarLift uses Lin similarity (Step 3), which is 1 for identical terms, and scores 0 for terms that share only a top-level category or an organ system.
-- **Direction.** PhenoDigm combines the best single pair of terms with the average best match taken in both directions, mouse to human and human to mouse, so human features absent from the mouse lower the score. VarLift's score runs one way only: how much of the mouse phenotype the human terms account for (Step 4). A disease is not penalized for features the mouse was never examined for. The trade-off is that a mouse with few annotations can score high on little evidence; **MP Terms Mapped to HPO** shows how many terms a score rests on.
-- **Scale.** PhenoDigm expresses its score as a percentage of what the disease would score against itself. VarLift's score is a weighted mean on a fixed 0–1 scale.
+- **Combining.** PhenoDigm combines the best single pair of terms with the average best match taken in both directions, and expresses the result as a percentage of what the disease would score against itself. VarLift averages the two directions (Step 4) on a fixed 0–1 scale, with the mouse side weighted by translation type.
 
 The two scores are therefore not interchangeable, and a VarLift score should not be read as a PhenoDigm percentage.
 
 Smedley D, Oellrich A, Köhler S, et al. PhenoDigm: analyzing curated annotations to associate animal models with human diseases. *Database* 2013;2013:bat025. https://doi.org/10.1093/database/bat025
+
+### How well the score works
+
+The score was benchmarked by asking how highly it ranks a mouse model's known disease among all diseases with HPO annotations. The genes were split in two at random. Choices were compared on one half, and the results below are from the other half, with 95% confidence intervals from resampling genes.
+
+- **MGI's curated disease models** (2,280 scorable model–disease pairs from MGI_DiseaseMouseModel.rpt; 10,581 candidate diseases). The two-way score ranked the curated disease ahead of 87% of other diseases (rank AUC 0.867, 95% CI 0.854–0.882), against 0.832 (0.814–0.850) for the mouse side alone. It put the curated disease in the top 100 for 28% of pairs, against 22%. MGI often curates a model and its phenotypes from the same publication, so these figures are likely optimistic.
+- **IMPC knockout lines** (4,627 pairs; 12,880 candidate diseases), with the known diseases of each gene's human ortholog as the answer, an independent test that uses no mouse curation. Both VarLift and PhenoDigm ranked the right disease only slightly better than chance (rank AUC 0.56 and 0.57). PhenoDigm placed it near the top far more often (top 100: 10% against 1.5%). Only 44% of IMPC's phenotype annotations have an MP–HPO mapping (see [Future directions](#future-directions)), and the median IMPC line kept a single translated term.
+- **Settings.** Changing the translation weights (for example, all 1, or steeper steps) or the organ-system rule in Step 3 changed rank AUC by 0.01 or less.
+- **Gene score.** The two-way score also ranked a mouse allele's own human gene higher among all genes with HPO annotations (rank AUC 0.716 against 0.697). Scores remain higher for genes with many HPO terms, so gene scores for different genes are best compared with care.
+
+The score is meant for comparing a mouse allele with the diseases of a variant, not for diagnosis.
+
+### Future directions
+
+- **Ontology-based matching between species.** VarLift translates mouse terms to HPO through MGI's curated MP–HPO mappings, and a mouse term with no mapping cannot contribute. Many common phenotypes, such as embryonic lethality, abnormal retina morphology and increased body fat, have none. The coverage gap is the main limitation the benchmark found. Matching through a cross-species phenotype ontology, such as uPheno, which places MP and HPO terms in one hierarchy (as PhenoDigm does), would let every mouse term be compared, at the cost of relying on more distant relationships between terms.
+- **Genotype-level phenotypes.** MGI annotates phenotypes to genotypes, and VarLift pools all genotypes carrying an allele (see [Limitations](#8-limitations)). Scoring the curated model genotype instead ranked the right disease higher in the benchmark, but VarLift scores an allele, not a known model genotype. Simple rules for choosing genotypes (for example, only those in which the allele's gene is the only one mutated, or the best-scoring genotype) gave no consistent gain, so pooling is kept for now.
 
 ---
 
@@ -434,7 +470,7 @@ How often the source resources themselves are released (approximate):
 - **Mouse alleles without coordinates.** Many knockouts, gene traps and transgenes have no genomic coordinates in MGI, so they cannot be scored. They still appear in the Mouse Allele Coverage table, where clicking "false" under Evaluated shows the reason.
 - **Orthologs.** Orthologs come from MGI's protein-coding homology report. Genes without a human–mouse ortholog there cannot be mapped.
 - **Disease Match uses exact MONDO IDs.** A mouse model of a closely related disease (a parent or child term in MONDO) does not count as a match.
-- **Phenotype coverage depends on the MP–HPO mappings.** MP terms without a curated HPO mapping cannot contribute. Check **MP Terms Mapped to HPO** before reading a low score as a poor model.
+- **Phenotype coverage depends on the MP–HPO mappings.** MP terms without a curated HPO mapping cannot contribute. Check **MP Terms Mapped to HPO** before reading a low score as a poor model. Matching through a cross-species ontology is a planned direction (see [Future directions](#future-directions)).
 - **Phenotypes are scored per allele.** MGI phenotypes are annotated to genotypes. VarLift pools all genotypes that carry an allele, including different genetic backgrounds and zygosities.
 - **The mouse-query phenotype score pools the whole gene.** It mixes phenotypes from different kinds of alleles (for example, knockouts, conditional alleles, knock-ins and transgenes), and well-studied alleles contribute the most terms. It describes the gene, not the submitted variant.
 - **This is a research tool.** It is under active development. Confirm results against the primary resources before relying on them.

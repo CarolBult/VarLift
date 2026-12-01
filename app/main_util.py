@@ -396,8 +396,9 @@ def phenotype_similarity(hum_prt_df, pairs, mouse_phenotype_df, detail=False):
     '''
     Phenotype similarity of mouse alleles to human variants, one row per (variant, allele).
 
-    Two scores, both the asymmetric coverage in app.phenotype_similarity (the share of
-    the allele's translated HP terms found in a human reference set):
+    Two scores, both the two-way score in app.phenotype_similarity (the mean of how much of
+    the allele's phenotype a human reference set accounts for and how much of the
+    reference's phenotype the allele reproduces):
     - Variant score: against each disease the variant is associated with, one at a time.
       The top score is reported with every disease that reaches it ("Matched Disease(s)");
       a tie has no single best disease.
@@ -497,12 +498,18 @@ def phenotype_similarity(hum_prt_df, pairs, mouse_phenotype_df, detail=False):
 
             terms = {h for mp in (variant, gene_map) for sec in mp['sections'] for p in sec['pairs']
                      for h in (p['hp'], p['human_hp'], p['mica']) if h}
+            terms |= {h for mp in (variant, gene_map) for sec in mp['sections'] for p in sec['reference_pairs']
+                      for h in (p['hp'], p['mouse_hp'], p['mica']) if h}
             names = hp_names(terms)
             for mp in (variant, gene_map):
                 for sec in mp['sections']:
                     for p in sec['pairs']:
                         p['hp_name'] = names.get(p['hp'])
                         p['human_hp_name'] = names.get(p['human_hp'])
+                        p['mica_name'] = names.get(p['mica'])
+                    for p in sec['reference_pairs']:
+                        p['hp_name'] = names.get(p['hp'])
+                        p['mouse_hp_name'] = names.get(p['mouse_hp'])
                         p['mica_name'] = names.get(p['mica'])
             row['Variant Mapping'] = variant
             row['Gene Mapping'] = gene_map

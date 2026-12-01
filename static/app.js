@@ -1085,8 +1085,8 @@ function mappingView(row, kind) {
 
     const key = `<p class="mappingKey"><strong>Translation</strong>: how closely the mouse term corresponds to an HPO term
         (exact 1, narrow or broad 0.75, close 0.5, related 0.25), with the weight it carries.
-        <strong>Similarity</strong>: how close that HPO term is to the nearest ${kind === 'variant' ? "disease" : "gene"} HPO term,
-        from the HPO hierarchy and how specific the terms are: 1 for the identical term, high for a parent or child,
+        <strong>Similarity</strong>: how close that HPO term is to the nearest ${kind === 'variant' ? "disease" : "gene"} HPO term
+        (or, on the human side, a ${kind === 'variant' ? "disease" : "gene"} term to the nearest mouse term), from the HPO hierarchy and how specific the terms are: 1 for the identical term, high for a parent or child,
         0 when they share no more than an organ system.</p>`;
 
     const linkText = p => ({
@@ -1112,15 +1112,38 @@ function mappingView(row, kind) {
                     <span class="simValue">${Number(p.similarity).toFixed(2)}</span>
                     ${p.human_hp ? `<span class="linkNote">${linkText(p)}</span>` : ''}</td>
             </tr>`).join('');
+        // Human side: each disease or gene phenotype against its closest translated mouse term
+        const humanRows = [...(sec.reference_pairs || [])]
+            .sort((a, b) => (b.similarity - a.similarity) || String(a.hp_name || a.hp).localeCompare(String(b.hp_name || b.hp)))
+            .map(p => `
+            <tr class="${level(p.similarity)}">
+                <td>${hpTerm(p.hp, p.hp_name)}</td>
+                <td>${p.mouse_hp ? hpTerm(p.mouse_hp, p.mouse_hp_name) : '<span class="naScore">none related</span>'}</td>
+                <td class="simCell"><span class="simBar"><span style="width:${Math.round(p.similarity * 100)}%"></span></span>
+                    <span class="simValue">${Number(p.similarity).toFixed(2)}</span>
+                    ${p.mouse_hp ? `<span class="linkNote">${linkText(p)}</span>` : ''}</td>
+            </tr>`).join('');
+        const humanWord = kind === 'variant' ? 'disease' : 'gene';
+        const n = sec.reference_count;
         return `<div class="mappingSection">
             <p class="mappingNote">${heading}: <strong>score ${Number(sec.score).toFixed(2)}</strong>
-                = weight × similarity summed (${sec.matched_weight}) ÷ weight summed (${sec.total_weight}).
+                = the average of the mouse side (${Number(sec.mouse_side).toFixed(2)}) and the human side (${Number(sec.human_side).toFixed(2)}).</p>
+            <p class="mappingNote"><strong>Mouse side ${Number(sec.mouse_side).toFixed(2)}</strong>: how much of the allele's phenotype
+                the ${humanWord} terms account for = weight × similarity summed (${sec.matched_weight}) ÷ weight summed (${sec.total_weight}).
                 Each HPO term counts once, at its strongest translation.</p>
             <div class="mappingScroll"><table class="mappingTable">
                 <thead><tr><th>Mouse phenotype (MP)</th><th>Translation, weight</th><th>Translated to (HPO)</th>
-                    <th>Closest ${kind === 'variant' ? 'disease' : 'gene'} term (HPO)</th><th>Similarity</th></tr></thead>
+                    <th>Closest ${humanWord} term (HPO)</th><th>Similarity</th></tr></thead>
                 <tbody>${rows}</tbody>
-            </table></div></div>`;
+            </table></div>
+            <details class="humanSide"><summary><strong>Human side ${Number(sec.human_side).toFixed(2)}</strong>: how much of the
+                ${humanWord}'s phenotype the allele reproduces = the average similarity of the ${n} ${humanWord}
+                phenotype term${n === 1 ? '' : 's'} to ${n === 1 ? 'its' : 'their'} closest mouse term. Show the terms</summary>
+            <div class="mappingScroll"><table class="mappingTable">
+                <thead><tr><th>${kind === 'variant' ? 'Disease' : 'Gene'} phenotype (HPO)</th>
+                    <th>Closest mouse term (HPO)</th><th>Similarity</th></tr></thead>
+                <tbody>${humanRows}</tbody>
+            </table></div></details></div>`;
     };
 
     const tie = m.sections.length > 1
@@ -1649,7 +1672,8 @@ const INFO = {
         </dl>
         <p>Mouse (MP) terms are translated to human (HPO) terms, and each translated term is matched to its closest human
            term by semantic similarity (1 for the identical term, less for a broader, narrower or related term), weighted by
-           how exact the MP&rarr;HPO translation is. The score is how much of the allele's phenotype the human terms account for. A dash (&mdash;) means the allele has no translatable phenotypes, not a score of zero.</p>`,
+           how exact the MP&rarr;HPO translation is. The score averages two sides: how much of the allele's phenotype the
+           human terms account for, and how much of the human phenotype the allele reproduces. A dash (&mdash;) means the allele has no translatable phenotypes, not a score of zero.</p>`,
 
     coverage: (org) => org === 'human' ? `
         <p>Every MGI allele of the mouse ortholog, and whether VarLift could evaluate it.
