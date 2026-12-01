@@ -1437,7 +1437,8 @@ const INFO = {
                 <dt>Transcript ID</dt><dd>The transcript VEP annotated.</dd>
                 ${EXON_INTRON_INFO}
                 <dt>Pfam Domain Name</dt><dd>The protein domain the variant is in, with its linked Pfam ID.</dd>
-                <dt>PolyPhen Prediction, PolyPhen Score</dt><dd>The predicted effect of a missense change. Shown for reference; not used in scoring.</dd>
+                ${human ? `<dt>PolyPhen Prediction, PolyPhen Score</dt><dd>PolyPhen-2's predicted effect of a missense change. Shown for reference; not used in scoring.</dd>` : ''}
+                <dt>SIFT Prediction, SIFT Score</dt><dd>SIFT's predicted effect of a missense change (a score below 0.05 is predicted deleterious). Shown for reference; not used in scoring.${human ? '' : ' Ensembl has no PolyPhen predictions for mouse, so only SIFT is shown.'}</dd>
                 <dt>Molecular Consequence</dt><dd>VEP's consequence. It decides the scoring class (Coding or Splice/Intronic).</dd>
                 <dt>Sequence Change, Amino Acid Change</dt><dd>The codon and amino-acid change on this transcript.</dd>
                 ${human ? `
@@ -1492,6 +1493,7 @@ const INFO = {
             <dt>Transcript ID</dt><dd>The human transcript.</dd>
             ${EXON_INTRON_INFO}
             <dt>Amino Acid Change</dt><dd>The change on that transcript.</dd>
+            <dt>PolyPhen and SIFT</dt><dd>Predicted effects of a missense change, shown for reference; not used in scoring. Blank when Ensembl has no prediction for the transcript.</dd>
             <dt>Associated Conditions</dt><dd>The variant's conditions in ClinVar, with their MONDO IDs.</dd>
         </dl>`,
 

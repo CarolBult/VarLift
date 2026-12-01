@@ -193,6 +193,11 @@ def apptainer_vep(species, query=True, input_file='input.vcf', output_file='outp
     if vep_forks:
         cmd += ['--fork', str(vep_forks)]
     
+    # SIFT predictions are in both caches; Ensembl computes PolyPhen-2 for human proteins only.
+    # Mouse alleles (not the query) don't show either, so their runs skip them
+    if species == 'homo_sapiens' or query:
+        cmd += ['--sift', 'b']
+
     if species == 'homo_sapiens':
         # --mane reports each transcript's MANE Select / MANE Plus Clinical status
         cmd += ['--polyphen', 'b', '--mane',
@@ -245,6 +250,7 @@ def parse_vep_json(input_file=vep_output_file, keep_intergenic=False):
             # Keep only columns you care about
             keep = ['gene_symbol', 'transcript_id',
                     'polyphen_prediction', 'polyphen_score',
+                    'sift_prediction', 'sift_score',
                     'amino_acids', 'protein_start',
                     'consequence_terms', 'exon', 'intron',
                     'domains', 'codons',
@@ -279,7 +285,7 @@ def prepare_vep_output(vep_df):
     
     Returns:
         DataFrame. Containing Transcript ID, Gene Symbol, HGVS, Biotype, Exon Rank, Pfam Domain ID, Pfam Domain Name, Polyphen Prediction
-        Polyphen Score, Molecular Consequence, Sequence Change, Amino Acids, refAA, varAA.
+        Polyphen Score, SIFT Prediction, SIFT Score (when VEP reports them), Molecular Consequence, Sequence Change, Amino Acids, refAA, varAA.
     '''
     # Splice-site and intronic variants have no protein fields, and scoring compares
     # intron fields for every variant, so these are always present
@@ -336,7 +342,7 @@ def prepare_vep_output(vep_df):
 #    keep = ['Name', 'Submission', 'gene_symbol', 'transcript_id', 'HGVS', 'biotype', 'exon', 'Domain', 'polyphen_prediction', 
 #           'polyphen_score', 'consequence_terms', 'codons', 'amino_acids', 'refAA', 'protein_start', 'varAA']
     keep = ['Name', 'Submission', 'gene_symbol', 'transcript_id', 'HGVS', 'biotype', 'exon', 'intron', 'intron_offset', 'Domain', 'domain_name', 'polyphen_prediction',
-            'polyphen_score', 'consequence_terms', 'codons', 'amino_acids', 'refAA', 'protein_start', 'varAA']
+            'polyphen_score', 'sift_prediction', 'sift_score', 'consequence_terms', 'codons', 'amino_acids', 'refAA', 'protein_start', 'varAA']
     cols_present = [col for col in keep if col in vep_df.columns]
     protein_df = vep_df[cols_present].copy()
 
@@ -345,6 +351,7 @@ def prepare_vep_output(vep_df):
                        'exon': 'Exon Rank', 'intron': 'Intron Rank', 'intron_offset': 'Intron Offset',
                        'Domain': 'Pfam Domain ID', 'domain_name': 'Pfam Domain Name',
                        'polyphen_prediction': 'Polyphen Prediction', 'polyphen_score': 'Polyphen Score',
+                       'sift_prediction': 'SIFT Prediction', 'sift_score': 'SIFT Score',
                        'consequence_terms': 'Molecular Consequence', 'codons': 'Sequence Change', 'amino_acids': 'Amino Acids'},
                        inplace=True,  errors='ignore')
 

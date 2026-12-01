@@ -163,7 +163,7 @@ The web app returns one JSON object per search, which **Download All Results** s
 
 | Key | Contents |
 |---|---|
-| `query_genes`, `query_variants` | The submitted variants and their genes, annotated by VEP on one transcript (consequence, exon or intron, Pfam domain, amino-acid change, and for human variants PolyPhen and ClinVar conditions with MONDO IDs) |
+| `query_genes`, `query_variants` | The submitted variants and their genes, annotated by VEP on one transcript (consequence, exon or intron, Pfam domain, amino-acid change, SIFT, and for human variants PolyPhen and ClinVar conditions with MONDO IDs) |
 | `output_genes`, `output_variants` | The homologous gene and the variants compared with the submitted ones: MGI alleles with coordinates on every transcript (human queries), or ClinVar candidate variants (mouse queries) |
 | `scores` | One row per compared variant and transcript: the Equivalency Tier and the criteria behind it (below) |
 | `phenotypes` | MGI phenotypes of the compared alleles (human queries), or ClinVar HPO phenotypes of the candidates (mouse queries) |

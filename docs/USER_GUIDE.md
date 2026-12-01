@@ -51,7 +51,7 @@ The figure shows both directions. The comparison variants differ (mouse alleles 
 
 | Step | What VarLift does | Data used |
 |---|---|---|
-| 1. Annotate | Ensembl VEP annotates the variant on the MANE Select transcript (the longest transcript when there is none), whatever the consequence there. A variant that is not coding on MANE Select but is coding on the MANE Plus Clinical transcript is annotated on MANE Plus Clinical instead; for example, variants in MECP2 exon 1 that change only the e2 isoform. VEP reports the consequence, exon or intron number, Pfam domain, amino-acid change and PolyPhen prediction. | Ensembl VEP 116, GRCh38 cache |
+| 1. Annotate | Ensembl VEP annotates the variant on the MANE Select transcript (the longest transcript when there is none), whatever the consequence there. A variant that is not coding on MANE Select but is coding on the MANE Plus Clinical transcript is annotated on MANE Plus Clinical instead; for example, variants in MECP2 exon 1 that change only the e2 isoform. VEP reports the consequence, exon or intron number, Pfam domain, amino-acid change, and PolyPhen and SIFT predictions. | Ensembl VEP 116, GRCh38 cache |
 | 2. Check that it can be scored | Coding, splice-site and intronic variants continue. UTR, non-coding-transcript and intergenic variants are reported as **not evaluated**, with the reason. | Sequence Ontology consequence terms |
 | 3. Find the diseases | VarLift finds the variant's ClinVar records (exact position, reference and alternate allele) and converts their conditions to MONDO disease IDs. | ClinVar VCF and variant_summary, MONDO |
 | 4. Collect human phenotypes | The variant's HPO terms are the HPO annotations of the diseases found in step 3, plus any HPO terms ClinVar cites for the variant itself. The gene's HPO terms come from HPO's gene-to-phenotype file. | ClinVar, HPO annotations |
@@ -64,7 +64,7 @@ The figure shows both directions. The comparison variants differ (mouse alleles 
 
 | Step | What VarLift does | Data used |
 |---|---|---|
-| 1. Annotate | VEP annotates the variant on the canonical mouse transcript (GRCm39), whatever the consequence there. | Ensembl VEP 116, GRCm39 cache |
+| 1. Annotate | VEP annotates the variant on the canonical mouse transcript (GRCm39), whatever the consequence there. VEP reports the same fields as for a human variant, except PolyPhen: Ensembl computes PolyPhen predictions for human proteins only, so a mouse variant has a SIFT prediction only. | Ensembl VEP 116, GRCm39 cache |
 | 2. Find the human ortholog | From MGI's homology report. | MGI HOM_ProteinCoding.rpt |
 | 3. Find candidate human variants | For a coding variant, the mouse residue is mapped through the protein alignment to the human MANE Select transcript. The candidates are the ClinVar variants **within 10 residues of the aligned residue**, whatever the change, plus variants with the **same amino-acid change** anywhere in the gene (for example, any R→C). For a splice-site or intronic variant, the candidates are the ClinVar variants in the **splice region of the equivalent intron** (3 exonic and 20 intronic bases at each end, further on the variant's side if it is deeper), plus SNVs at the **same intron offset** (for example, `+1`) in any intron. ClinVar records of 50 bp or more, such as large deletions, are left out. Each candidate is scored only against the submitted variant it was chosen for. | ClinVar variant_summary, human–mouse protein alignment |
 | 4. Annotate and score | Each candidate human variant is annotated with VEP on the MANE Select transcript (or MANE Plus Clinical, as for a human query) and scored for variant equivalence. | Ensembl VEP 116, GRCh38 cache |
@@ -85,7 +85,7 @@ The screenshots below come from the human query **ACVR1 R206H** (`2:157774114-15
 
 1. **Transcript ID**: the transcript VEP annotated. On human queries this is the MANE Select transcript, or the MANE Plus Clinical transcript when the variant is coding there but not on MANE Select (Section 2). Other transcripts are never used, so a splice-site variant on MANE Select stays a splice-site variant even if the same base is coding in another transcript.
 2. **Pfam Domain Name**: the protein domain the variant falls in, if any. It links to InterPro.
-3. **PolyPhen Prediction** and **PolyPhen Score**: the predicted effect of a missense change. It is shown for reference and is not used in scoring.
+3. **PolyPhen Prediction** and **PolyPhen Score**: PolyPhen-2's predicted effect of a missense change. **SIFT Prediction** and **SIFT Score**, below them, are SIFT's prediction (a score below 0.05 is predicted deleterious). Both are shown for reference and are not used in scoring. A submitted mouse variant has SIFT only, because Ensembl has no PolyPhen predictions for mouse. Either can also be missing for a particular transcript (for example, Ensembl has SIFT but no PolyPhen prediction for the MECP2 MANE Select transcript); the field is then left out.
 4. **Molecular Consequence**: decides which set of scoring criteria applies (Section 4).
 5. **Associated Conditions**: the variant's conditions from ClinVar, each followed by its linked MONDO ID.
 6. **Variant Phenotype Terms**: Human Phenotype Ontology (HPO) terms for this variant: the HPO annotations of its Associated Conditions, plus any HPO terms ClinVar cites for the variant itself. Click to list them. A variant can have terms the gene lacks, because the gene's terms come only from the diseases HPO links to the gene. For example, ClinVar cites Ependymoma (HP:0002888) for ACVR1 R206H, a somatic driver in brain tumors, but HPO links ACVR1 only to fibrodysplasia ossificans progressiva.
@@ -270,7 +270,7 @@ Residue numbers are not directly comparable between orthologs or isoforms: one p
 ### What the tier does not do
 
 - **Null alleles are not treated as matches for loss-of-function variants.** A knockout or null allele is not assumed to be equivalent to a human stop-gain or frameshift, because a null allele does not always produce the same loss of function.
-- **PolyPhen is not used.** It is shown for reference only.
+- **PolyPhen and SIFT are not used.** They are shown for reference only.
 - The tier describes how alike the two molecular changes are. It is not a probability, and not a measure of clinical confidence.
 
 ---
