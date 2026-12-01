@@ -918,13 +918,7 @@ function phenotypeSimilaritySection(name, gene, sortedScores) {
     return `
         <div class='tableWrapper'>
             ${infoHeading('similarityInfo', 'Phenotype Similarity', INFO.phenotypeSimilarity())}
-            <p class="coverageSummary">How closely each evaluated allele's MGI phenotypes match the human phenotypes.
-            Mouse (MP) terms are translated to human (HPO) terms, and each translated term is matched to its closest
-            human term by semantic similarity (1 for the identical term, less for a broader, narrower or related term).
-            The score, from 0 to 1, is how much of the allele's phenotype the human terms account for.
-            <strong>Variant</strong> compares with each disease of ${withTag('the submitted human variant', name)} and reports the best;
-            <strong>Gene</strong> compares with all HPO terms of ${escapeText(gene)}.
-            Open <em>Phenotype term mapping</em> to see every term behind a score.</p>
+            <p class="coverageSummary">How closely each evaluated allele's MGI phenotypes match the human phenotypes.</p>
             <table id="phenotypeSimilarityTable" class="table.dataTable">
                 <thead><tr>
                     <th>Mouse Allele</th>
@@ -976,12 +970,7 @@ function genePhenotypeSimilaritySection(name, gene, homolog) {
         <div class='tableWrapper'>
             ${infoHeading('similarityInfo', 'Phenotype Similarity', INFO.genePhenotypeSimilarity())}
             <p class="coverageSummary">How closely the mouse phenotypes of ${escapeText(gene)} match the human phenotypes
-            of ${escapeText(homolog)}. A submitted mouse variant may be novel and match no MGI allele, so it has no phenotypes
-            of its own; instead, the MGI phenotypes of all ${escapeText(gene)} alleles are pooled into one set and compared
-            with all HPO terms of ${escapeText(homolog)}.
-            Mouse (MP) terms are translated to human (HPO) terms, and each translated term is matched to its closest
-            human term by semantic similarity. The score, from 0 to 1, is how much of the pooled mouse phenotype the
-            human terms account for. Open <em>Phenotype term mapping</em> to see every term behind the score.</p>
+            of ${escapeText(homolog)}.</p>
             <table id="phenotypeSimilarityTable" class="table.dataTable">
                 <thead><tr>
                     <th>Mouse Phenotypes</th>
@@ -1592,8 +1581,10 @@ const INFO = {
             <dt>Gene Phenotype Score</dt><dd>Similarity, from 0 to 1, of the pooled mouse phenotypes to every HPO term annotated to the human homolog.</dd>
             <dt>Phenotype term mapping</dt><dd>Opens the term-by-term breakdown behind the score: how each MP term translates to HPO, its closest human term, their similarity and the arithmetic.</dd>
         </dl>
-        <p>Each translated term is matched to its closest human term (1 for the identical term, less for a broader, narrower
-           or related term), weighted by how exact the MP&rarr;HPO translation is. A term that is abnormal in any allele counts
+        <p>Mouse (MP) terms are translated to human (HPO) terms, and each translated term is matched to its closest human
+           term by semantic similarity (1 for the identical term, less for a broader, narrower or related term), weighted by
+           how exact the MP&rarr;HPO translation is. The score, from 0 to 1, is how much of the pooled mouse phenotype the
+           human terms account for. A term that is abnormal in any allele counts
            as abnormal; normal (examined, no abnormality) annotations are not scored. A dash (&mdash;) means none of the
            pooled phenotypes can be translated, or the human gene has no HPO annotations; it is not a score of zero.</p>`,
 
@@ -1604,13 +1595,13 @@ const INFO = {
             <dt>Mouse Allele</dt><dd>The MGI allele, linked to MGI.</dd>
             <dt>Matched Disease(s)</dt><dd>The human disease whose phenotypes best match the allele. Ties are all listed, separated by semicolons.</dd>
             <dt>MP Terms Mapped to HPO</dt><dd>How many of the allele's scored mouse (MP) terms have a translation to human (HPO) terms. A low ratio means much of the mouse phenotype can't be compared.</dd>
-            <dt>Variant Phenotype Score</dt><dd>Similarity, from 0 to 1, to the phenotypes of the human variant's own disease(s).</dd>
+            <dt>Variant Phenotype Score</dt><dd>Similarity, from 0 to 1, to the phenotypes of the human variant's own diseases. Each disease is compared separately and the best score is reported (see Matched Disease(s)).</dd>
             <dt>Gene Phenotype Score</dt><dd>Similarity, from 0 to 1, to every HPO term annotated to the human gene.</dd>
             <dt>Phenotype term mapping</dt><dd>Opens the term-by-term breakdown behind a score: how each MP term translates to HPO, its closest human term, their similarity and the arithmetic.</dd>
         </dl>
-        <p>The score is how much of the allele's phenotype the human terms account for: each translated term is matched to its
-           closest human term (1 for the identical term, less for a broader, narrower or related term), weighted by how exact
-           the MP&rarr;HPO translation is. A dash (&mdash;) means the allele has no translatable phenotypes, not a score of zero.</p>`,
+        <p>Mouse (MP) terms are translated to human (HPO) terms, and each translated term is matched to its closest human
+           term by semantic similarity (1 for the identical term, less for a broader, narrower or related term), weighted by
+           how exact the MP&rarr;HPO translation is. The score is how much of the allele's phenotype the human terms account for. A dash (&mdash;) means the allele has no translatable phenotypes, not a score of zero.</p>`,
 
     coverage: (org) => `
         <p>Every MGI allele of ${org === 'human' ? 'the mouse ortholog' : 'the submitted gene'}, and whether VarLift could evaluate it.
