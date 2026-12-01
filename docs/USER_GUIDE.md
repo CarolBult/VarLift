@@ -277,7 +277,15 @@ The earlier **Total Score** (the percentage of applicable criteria that match) i
 
 ### Aligned positions
 
-Residue numbers are not directly comparable between orthologs or isoforms: one protein may have extra residues before the variant (as with the ACVR1 example in Section 3, where human R206 corresponds to residue 176 on one mouse transcript). VarLift therefore aligns the two protein sequences (global alignment, BLOSUM62) and checks whether the mouse residue is the one aligned to the human residue. Very long proteins (for example, titin) are aligned in a window around the variant. The same alignment places introns: an intron is identified by the residue where it splits the coding sequence.
+Residue numbers are not directly comparable between orthologs or isoforms: one protein may have extra residues before the variant (as with the ACVR1 example in Section 3, where human R206 corresponds to residue 176 on one mouse transcript). VarLift therefore aligns the two protein sequences and checks whether the mouse residue is the one aligned to the human residue.
+
+- **Sequences.** The protein sequences of the two transcripts, from the Ensembl peptide files (release 116).
+- **Method.** A global alignment (Needleman–Wunsch, with Biopython's `PairwiseAligner`) scored with the BLOSUM62 substitution matrix. Opening a gap costs 10 and each further residue of the gap costs 0.5. A gap at either end of a protein costs slightly more to open (11), so when there is a choice, an extra or missing stretch is placed inside the protein rather than shifting its start.
+- **Very long proteins.** When the product of the two protein lengths exceeds 25 million (for example, titin), a full alignment would be too slow. Instead, the 50 residues on each side of the variant are aligned locally (Smith–Waterman, same scoring) against the other protein.
+- **Introns.** The same alignment places introns: an intron is identified by the residue where it splits the coding sequence.
+- **Local Alignment Identity** is read from the same alignment (see Section 3).
+
+The **Align** and **Aligned Position** panels show this same alignment. In the Align panel, each transcript's coding sequence is then laid under its protein codon by codon, so the bases line up under the residues they encode. The bases are not aligned separately.
 
 ### What the tier does not do
 
