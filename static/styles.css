@@ -371,6 +371,8 @@ table.dataTable tbody tr:hover {
 
 /* TABLE SCROLL BOX: rows scroll beneath a frozen header row */
 .tableScroll {
+    /* A size container, so drop-down panels can match its visible width (100cqw) */
+    container-type: inline-size;
     /* Positioned so absolutely placed content (screen-reader labels) stays inside the box;
        otherwise it spills past it and the whole section scrolls as well */
     position: relative;
@@ -910,6 +912,17 @@ pre.alignText {
 
 
 /* Transcript overview beneath a scoring row: all of an allele's transcripts on the query's numbering */
+/* Aligned Position and Align panels: as wide as the visible part of the table and held at its
+   left edge, so their text and drawings read without scrolling sideways in a wide table */
+.tableScroll .txOverview,
+.tableScroll .alignmentView {
+    position: sticky;
+    left: 12px;
+    box-sizing: border-box;
+    width: calc(100cqw - 24px);
+    max-width: none;
+}
+
 .txOverview {
     padding: 10px 14px 14px;
     background: #fbfcfe;
@@ -931,14 +944,17 @@ pre.alignText {
     white-space: normal;
 }
 
+/* The label column is as wide as its longest label, so the bars start right after it */
 .ovChart {
-    display: flex;
-    flex-direction: column;
+    display: grid;
+    grid-template-columns: max-content 1fr;
     min-width: 640px;
 }
 
 .ovRow {
-    display: flex;
+    display: grid;
+    grid-column: 1 / -1;
+    grid-template-columns: subgrid;
     align-items: center;
     min-height: 34px;
     border-top: 1px solid #eef1f6;
@@ -958,7 +974,7 @@ pre.alignText {
 }
 
 .ovLabel {
-    flex: 0 0 270px;
+    max-width: 270px;
     padding: 3px 12px 3px 4px;
     font-size: 12px;
     line-height: 1.3;
