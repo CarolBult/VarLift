@@ -323,7 +323,7 @@ If several MP terms translate to the same HPO term, it counts once, at its highe
 
 ### Step 3: Find the closest human term
 
-Each translated HPO term is compared with every term in the human reference set and paired with the **most similar** one. Similarity is measured with the **Lin semantic similarity** on the HPO hierarchy, an approach similar to Monarch's Phenodigm:
+Each translated HPO term is compared with every term in the human reference set and paired with the **most similar** one. Similarity is measured with the **Lin semantic similarity** on the HPO hierarchy, one of the information-content measures also used by tools such as PhenoDigm (see [Comparison with PhenoDigm](#comparison-with-phenodigm) below):
 
 - **Information content (IC)** of a term = −log(the share of HPO-annotated diseases that have the term or one of its descendants). Rare, specific terms have high IC.
 - **Similarity** = 2 × IC(most informative shared ancestor) ÷ (IC(term A) + IC(term B)).
@@ -364,6 +364,19 @@ Acvr1 tm1Emsh (an R206H knock-in) compared with fibrodysplasia ossificans progre
 | **Totals** | **7.25** | | | **3.563** |
 
 Score = 3.563 ÷ 7.25 = **0.49**. In other words, about half of the mouse phenotype, weighted by translation confidence, is accounted for by FOP's clinical features.
+
+### Comparison with PhenoDigm
+
+PhenoDigm (Smedley et al., 2013), used by MGI's Human–Mouse: Disease Connection and by Exomiser, also scores mouse models against human diseases by the semantic similarity of their phenotype terms. VarLift's score differs in four ways:
+
+- **Crossing between species.** PhenoDigm compares MP and HPO terms directly through a cross-species phenotype ontology (OWLSim), so any mouse term can be matched to a human term through a shared ancestor. VarLift translates MP terms to HPO with MGI's curated mappings and weights each translation by its mapping type (Step 2). Mouse terms with no mapping are reported rather than matched through a distant ancestor.
+- **Scoring a pair of terms.** PhenoDigm scores a pair as √(Jaccard × IC), the geometric mean of the overlap of the two terms' ancestors and the information content of their most informative shared ancestor. VarLift uses Lin similarity (Step 3), which is 1 for identical terms, and scores 0 for terms that share only a top-level category or an organ system.
+- **Direction.** PhenoDigm combines the best single pair of terms with the average best match taken in both directions, mouse to human and human to mouse, so human features absent from the mouse lower the score. VarLift's score runs one way only: how much of the mouse phenotype the human terms account for (Step 4). A disease is not penalized for features the mouse was never examined for. The trade-off is that a mouse with few annotations can score high on little evidence; **MP Terms Mapped to HPO** shows how many terms a score rests on.
+- **Scale.** PhenoDigm expresses its score as a percentage of what the disease would score against itself. VarLift's score is a weighted mean on a fixed 0–1 scale.
+
+The two scores are therefore not interchangeable, and a VarLift score should not be read as a PhenoDigm percentage.
+
+Smedley D, Oellrich A, Köhler S, et al. PhenoDigm: analyzing curated annotations to associate animal models with human diseases. *Database* 2013;2013:bat025. https://doi.org/10.1093/database/bat025
 
 ---
 
