@@ -381,8 +381,8 @@ table.dataTable tbody tr:hover {
     overflow: auto;
 }
 
-/* An open Aligned Position or Align drawing is shown whole: the box grows instead of scrolling */
-.tableScroll:has(.txOverview, .alignmentView) {
+/* An open Aligned Position or Align drawing, or term mapping, is shown whole: the box grows instead of scrolling */
+.tableScroll:has(.txOverview, .alignmentView, .mappingView) {
     max-height: none;
 }
 
@@ -769,6 +769,22 @@ details.unmappedTerms ul {
 
 details.unmappedTerms li {
     break-inside: avoid;
+}
+
+/* Human side of a phenotype score: the disease or gene terms and their closest mouse terms */
+details.humanSide {
+    margin-top: 10px;
+    font-size: 14px;
+}
+
+details.humanSide summary {
+    cursor: pointer;
+    color: #1C2A66;
+    line-height: 1.5;
+}
+
+details.humanSide .mappingScroll {
+    margin-top: 6px;
 }
 
 .mappingView .mappingKey {

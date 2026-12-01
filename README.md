@@ -187,7 +187,7 @@ Acvr1tm1Emsh   ENSMUST00000056376  Coding         1                 true     tru
 
 ### Phenotype score columns
 
-Phenotype similarity asks how much of a mouse phenotype a human reference accounts for. Each mouse (MP) term is translated to HPO through curated SSSOM mappings, weighted by mapping type, and matched to the closest human term by semantic similarity; the score is the weighted share, from 0 to 1. It is asymmetric: human terms with no mouse counterpart do not lower it.
+Phenotype similarity compares a mouse phenotype with a human reference in both directions. Each mouse (MP) term is translated to HPO through curated SSSOM mappings, weighted by mapping type, and matched to the closest human term by semantic similarity (the mouse side); each human phenotype term is matched to the closest translated mouse term (the human side). The score is the mean of the two sides, from 0 to 1. See [How phenotype similarity is scored](docs/USER_GUIDE.md#5-how-phenotype-similarity-is-scored) in the User Guide.
 
 | Column | Meaning |
 |---|---|
@@ -198,6 +198,6 @@ Phenotype similarity asks how much of a mouse phenotype a human reference accoun
 | `Alleles Pooled`, `Alleles Total`, `Human HP Terms` | Mouse queries: alleles with phenotypes, of all the gene's alleles, and the size of the human reference |
 | `Variant Mapping`, `Gene Mapping` | The term-by-term breakdown behind each score |
 
-An empty score means no comparison was possible (no MP term translates, or the human side has no HPO annotations); it is not a score of zero. Section 5 of the [User Guide](docs/USER_GUIDE.md#5-how-phenotype-similarity-is-scored) describes the scoring in full.
+An empty score means no comparison was possible (no MP term translates, or the human reference has no HPO phenotype annotations); it is not a score of zero. Section 5 of the [User Guide](docs/USER_GUIDE.md#5-how-phenotype-similarity-is-scored) describes the scoring in full.
 
 Each search also writes its main tables as CSV files to `app/results`, overwritten by the next search.
