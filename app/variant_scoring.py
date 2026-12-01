@@ -415,8 +415,9 @@ def structural_matches(df, q, c, q_species, c_species):
                                                           detail.to_dict('records'))]
     out.insert(1, 'Equivalency Tier', tiers)
     out.insert(2, 'Tier Basis', [TIER_BASIS.get(cls, {}).get(t, '') for cls, t in zip(out['Scoring Class'], tiers)])
-    # A truncation near, not at, the aligned residue
-    near = [t == 2 and not m for t, m in zip(tiers, out['AA Position Match'])]
+    # A truncation near, not at, the aligned residue (splice-site pairs have no residue to compare)
+    near = [cls == CODING and t == 2 and not m
+            for cls, t, m in zip(out['Scoring Class'], tiers, out['AA Position Match'])]
     out.loc[near, 'Tier Basis'] = f'Truncation within {TRUNCATION_WINDOW} residues'
     # Pairs that rest on the aligned residue say when the alignment there is weak
     weak = [u and t in (1, 2) and m for u, t, m in zip(uncertain, tiers, out['AA Position Match'])]
