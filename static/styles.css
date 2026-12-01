@@ -371,9 +371,17 @@ table.dataTable tbody tr:hover {
 
 /* TABLE SCROLL BOX: rows scroll beneath a frozen header row */
 .tableScroll {
+    /* Positioned so absolutely placed content (screen-reader labels) stays inside the box;
+       otherwise it spills past it and the whole section scrolls as well */
+    position: relative;
     clear: both;
     max-height: 70vh;
     overflow: auto;
+}
+
+/* An open Aligned Position or Align drawing is shown whole: the box grows instead of scrolling */
+.tableScroll:has(.txOverview, .alignmentView) {
+    max-height: none;
 }
 
 /* #results outranks DataTables' position: relative on sortable headers (its stylesheet loads after this one) */

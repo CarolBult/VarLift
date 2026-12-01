@@ -1954,8 +1954,13 @@ function formatCell(row, col, tableId, org) {
         value = `<a href="https://www.ebi.ac.uk/interpro/entry/pfam/${value}" target="_blank" rel="noopener noreferrer">${value}</a>`;
     }
 
+    // ClinVar names may break after the gene, "NM_001110792.2(MECP2):" / "c.433C>T", so the
+    // Name column doesn't push the table past the page width
     if (col === 'Name' && org === 'mouse' && tableId == 'outputVariantTable' && value) {
-        value = `<a href="https://www.ncbi.nlm.nih.gov/clinvar?term=${value}" target="_blank" rel="noopener noreferrer">${value}</a>`;
+        value = `<a href="https://www.ncbi.nlm.nih.gov/clinvar?term=${value}" target="_blank" rel="noopener noreferrer">${String(value).replace('):', '):<wbr>')}</a>`;
+    }
+    else if (col === 'Name' && org === 'mouse' && tableId === 'scoresTable' && value) {
+        value = String(value).replace('):', '):<wbr>');
     }
 
     // Empty values (e.g. Intron for a coding variant) show as a blank cell, not "null"
