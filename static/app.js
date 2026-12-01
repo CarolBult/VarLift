@@ -1511,7 +1511,7 @@ const INFO = {
                 <dt>${human ? 'Allele Symbol' : 'Name'}</dt>
                 <dd>The ${human ? 'mouse allele (linked to MGI)' : 'human ClinVar variant'} being compared. Its rows are grouped together.</dd>
                 <dt>Transcript ID</dt>
-                <dd>The ${human ? 'mouse' : 'human'} transcript the comparison is made on. ${human ? 'An allele is compared on every mouse transcript it falls in.' : 'Human variants are compared on the MANE Select transcript (or MANE Plus Clinical, when the variant is coding only there).'}</dd>
+                <dd>The ${human ? 'mouse' : 'human'} transcript the comparison is made on. ${human ? 'The sequence variant for an allele is compared to every transcript of the gene that contains it. The same variant may have different consequences on different transcripts.' : 'Human variants are compared on the MANE Select transcript (or MANE Plus Clinical, when the variant is coding only there).'}</dd>
                 <dt>Query Transcript ID</dt>
                 <dd>The transcript of the submitted variant (shown only when it falls in more than one).</dd>
                 <dt>Scoring Class</dt>
