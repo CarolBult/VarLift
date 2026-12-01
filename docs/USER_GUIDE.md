@@ -199,6 +199,7 @@ The example below is a Pax6 splice-donor variant (`2:105522966-105522966:G/T`). 
 2. **Intron Match** is a match (filled circle) for c.958+1: the mouse variant is in intron 9 of its transcript and the human variant in intron 11 of the human transcript, but both introns split the coding sequence at the same aligned residue, so they are the same intron.
 3. **Intron Offset Match** is a match: the candidates are at the same position relative to the exon (`+1`, the first intronic base).
 4. **Equivalency Tier** is 1 (same splice site and offset) for the c.958+1 variants and 4 (different intron) for +1 variants in other introns.
+5. **Disease Match** is a match for these candidates: the submitted change is the MGI allele Pax6<sup>Sey-Neu</sup>, a model of aniridia 1, and each of these ClinVar variants lists aniridia 1 among its conditions.
 
 #### Gene Phenotype Similarity (mouse queries)
 
