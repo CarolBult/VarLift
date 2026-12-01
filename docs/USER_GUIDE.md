@@ -91,7 +91,7 @@ The screenshots below come from the human query **ACVR1 R206H** (`2:157774114-15
 6. **Variant Phenotype Terms**: Human Phenotype Ontology (HPO) terms for this variant: the HPO annotations of its Associated Conditions, plus any HPO terms ClinVar cites for the variant itself. Click to list them. A variant can have terms the gene lacks, because the gene's terms come only from the diseases HPO links to the gene. For example, ClinVar cites Ependymoma (HP:0002888) for ACVR1 R206H, a somatic driver in brain tumors, but HPO links ACVR1 only to fibrodysplasia ossificans progressiva.
 7. **Gene Phenotype Terms**: every HPO term annotated to the gene. These are used for the gene-level phenotype score.
 
-For a submitted mouse variant, the same two rows list Mammalian Phenotype (MP) terms from MGI: **Variant Phenotype Terms** are the abnormal phenotypes of the MGI alleles at the submitted position and change (none if no allele has it), and **Gene Phenotype Terms** are the abnormal phenotypes of all the gene's alleles, pooled as for Gene Phenotype Similarity.
+For a submitted mouse variant, the same two rows list Mammalian Phenotype (MP) terms from MGI: **Variant Phenotype Terms** are the abnormal phenotypes of the MGI alleles at the submitted position and change (none if no allele has it), and **Gene Phenotype Terms** are the abnormal phenotypes of all the gene's alleles, pooled as for Phenotype Similarity.
 
 ### Genes
 
@@ -191,7 +191,7 @@ Rows shaded green have a similarity of 0.5 or more (darker for identical terms).
 
 ### Mouse queries
 
-For a submitted mouse variant, the page shows **Human Variants Evaluated** (the candidate ClinVar variants) and scores each one. **Disease Match** is a filled circle when the ClinVar variant has at least one of the diseases modelled by the MGI alleles with the submitted change (same MONDO ID); when no MGI allele has the change, or its alleles model no disease, the column is not shown. Candidates are ordered by their best tier, then by Disease Match. The per-allele Phenotype Similarity is not calculated. The page instead shows the Mouse Allele Coverage of the submitted gene, **Gene Phenotype Similarity**, and **Human Phenotypes**.
+For a submitted mouse variant, the page shows **Human Variants Evaluated** (the candidate ClinVar variants) and scores each one. **Disease Match** is a filled circle when the ClinVar variant has at least one of the diseases modelled by the MGI alleles with the submitted change (same MONDO ID); when no MGI allele has the change, or its alleles model no disease, the column is not shown. Candidates are ordered by their best tier, then by Disease Match. The per-allele Phenotype Similarity is not calculated. The page instead shows the Mouse Allele Coverage of the submitted gene, **Phenotype Similarity** (compared at the gene level), and **Human Phenotypes**.
 
 The example below is a Pax6 splice-donor variant (`2:105522966-105522966:G/T`). It shows the Splice/Intronic scoring class. The screenshot shows only the 19 candidates that change the +1 G (of 38 in all):
 
@@ -203,11 +203,11 @@ The example below is a Pax6 splice-donor variant (`2:105522966-105522966:G/T`). 
 4. **Equivalency Tier** is 1 (same splice site and offset) for the c.958+1 variants and 4 (different intron) for +1 variants in other introns.
 5. **Disease Match** is a match for these candidates: the submitted change is the MGI allele Pax6<sup>Sey-Neu</sup>, a model of aniridia 1, and each of these ClinVar variants lists aniridia 1 among its conditions.
 
-#### Gene Phenotype Similarity (mouse queries)
+#### Phenotype Similarity (mouse queries)
 
 A submitted mouse variant may be novel, so it may match no MGI allele and have no phenotypes of its own. VarLift therefore compares phenotypes at the gene level: the MGI phenotypes of every allele of the mouse gene are pooled into one set and compared with all HPO terms of the human gene. The table has one row:
 
-![Gene Phenotype Similarity for Mecp2 R133C](images/12-gene-phenotype-similarity.png)
+![Phenotype Similarity for Mecp2 R133C](images/12-gene-phenotype-similarity.png)
 
 1. **Mouse Phenotypes.** The pooled phenotypes of the mouse gene, for example "Mecp2, all alleles".
 2. **Alleles with Phenotypes.** How many of the gene's MGI alleles have phenotype annotations, of all its alleles in Mouse Allele Coverage (for Mecp2, 26 of 68).

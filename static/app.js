@@ -955,7 +955,7 @@ function genePhenotypeSimilaritySection(name, gene, homolog) {
 
     return `
         <div class='tableWrapper'>
-            ${infoHeading('similarityInfo', 'Gene Phenotype Similarity', INFO.genePhenotypeSimilarity())}
+            ${infoHeading('similarityInfo', 'Phenotype Similarity', INFO.genePhenotypeSimilarity())}
             <p class="coverageSummary">How closely the mouse phenotypes of ${escapeText(gene)} match the human phenotypes
             of ${escapeText(homolog)}. A submitted mouse variant may be novel and match no MGI allele, so it has no phenotypes
             of its own; instead, the MGI phenotypes of all ${escapeText(gene)} alleles are pooled into one set and compared
@@ -1453,7 +1453,7 @@ const INFO = {
                 <dt>Variant Phenotype Terms</dt><dd>Mammalian Phenotype (MP) terms annotated by MGI to the alleles at this
                     position and change (abnormal phenotypes only). None when no MGI allele has this variant.</dd>
                 <dt>Gene Phenotype Terms</dt><dd>The abnormal MP terms of every MGI allele of the gene, pooled. These are the
-                    terms used for the Gene Phenotype Similarity score, so they are not specific to this variant.</dd>`}
+                    terms used for the Phenotype Similarity score, so they are not specific to this variant.</dd>`}
             </dl>`;
     },
 
