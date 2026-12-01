@@ -291,9 +291,14 @@ function renderTables(name, gene) {
     const queryVariantHidden = ['Name', 'Submission', 'Gene Symbol', 'Biotype', 'refAA', 'protein_start', 'varAA',
                                 ...(org === 'human' ? ['MONDO_set'] : [])];
 
-    // Mouse Allele Coverage: for human queries it comes before the mouse variants, as the
-    // overview of how many alleles could be evaluated ahead of the per-allele detail
+    // Mouse Allele Coverage comes last for both query types; the Scoring section opens with how
+    // much was evaluated (mouse alleles for human queries, ClinVar variants for mouse queries)
     const coverage = coverageSection(alleleCoverage, org === 'human' ? homolog : gene, org, name);
+
+    // Variants Evaluated rows as displayed (Allele Symbol with its ID, Pfam name with its ID,
+    // and for mouse queries each candidate's ClinVar HPO terms)
+    const phenotypesByName = new Map((org === 'mouse' ? phenotypes : []).map(row => [row['Name'], row['Phenotypes']]));
+    const evaluatedRows = sortedOutputProteins.map(row => withAlignButton(evaluatedFields(row, org, phenotypesByName), row, org));
 
     // Create HTML tables
     results.innerHTML = `
@@ -308,32 +313,21 @@ function renderTables(name, gene) {
                               [...queryGenes.map(() => `${queryOrganism} Gene`), ...outputGenes.map(() => `${targetOrganism} Homolog`)])}
         </div>
 
-        ${org === 'human' ? coverage : ''}
-
-        <div class='tableWrapper'>
-            ${infoHeading('variantsInfo', `${targetOrganism} Variants Evaluated`, INFO.variantsEvaluated(org))}
-            ${org === 'mouse' ? clinvarSummary(name) : ''}
-            ${jsonToHTMLTable(sortedOutputProteins.map(row => withAlignButton(displayFields(row), row, org)), "outputVariantTable")}
-        </div>
-
         <div class='tableWrapper'>
             ${infoHeading('scoringInfo', 'Variant Equivalency Scoring', INFO.scoring(org))}
+            ${org === 'human' ? alleleEvaluatedSummary(alleleCoverage, homolog) : clinvarSummary(name)}
             ${criteriaKey()}
             ${jsonToHTMLTable(sortedScores, "scoresTable")}
         </div>
 
-        ${org === 'human' ? phenotypeSimilaritySection(name, gene, sortedScores) : ''}
+        ${org === 'human' ? phenotypeSimilaritySection(name, gene, sortedScores) : genePhenotypeSimilaritySection(name, gene, homolog)}
 
-
-        ${org === 'human' ? '' : coverage}
-
-        ${org === 'human' ? '' : genePhenotypeSimilaritySection(name, gene, homolog)}
-
-        ${org === 'human' ? '' : `
         <div class='tableWrapper'>
-            ${infoHeading('phenotypesInfo', `${targetOrganism} Phenotypes`, INFO.humanPhenotypes())}
-            ${jsonToHTMLTable(phenotypes, "phenotypeTable")}
-        </div>`}
+            ${infoHeading('variantsInfo', `${targetOrganism} Variants Evaluated`, INFO.variantsEvaluated(org))}
+            ${jsonToHTMLTable(evaluatedRows, "outputVariantTable")}
+        </div>
+
+        ${coverage}
     `;
 
 
@@ -381,6 +375,13 @@ function renderTables(name, gene) {
 
     if (targetOrganism === 'Mouse') {hideColumnsByName(outputVariantTable, outputMouseHidden);}
 
+    // Columns empty in every row (e.g. Intron and Intron Offset when all the variants are coding)
+    const isBlank = v => v === null || v === undefined || v === '' || (Array.isArray(v) && v.length === 0);
+    const evaluatedCols = Object.keys(evaluatedRows[0] || {});
+    evaluatedCols.forEach((col, i) => {
+        if (evaluatedRows.every(row => isBlank(row[col]))) outputVariantTable.column(i).visible(false);
+    });
+
     // Align buttons open the transcript alignment beneath the row
     initAlignmentToggles(outputVariantTable, org, queryProteins, scores);
 
@@ -417,15 +418,54 @@ function renderTables(name, gene) {
                            org === 'human' ? homolog : gene);
 
 
-    // CREATE PHENOTYPE DATATABLE ELEMENT
-    $('#phenotypeTable').DataTable({
-        ordering: false
-    });
-
-
     initCoverageTable(phenotypesByAllele);
     initPhenotypeSimilarityTable(name);
 
+}
+
+
+// An MGI allele as shown in every table: the symbol linked to MGI, its ID beneath in grey
+function alleleCell(id, symbol) {
+    if (!id) return symbol || '';
+    return `<a href="https://www.informatics.jax.org/allele/${id}" target="_blank" rel="noopener noreferrer">${symbol || id}</a>`
+        + `<br><span class="alleleId">${id}</span>`;
+}
+
+
+// A Variants Evaluated row for display: the allele symbol with its ID in one column (human
+// queries), the Pfam ID in parentheses after the domain name, and for mouse queries the
+// candidate's ClinVar HPO terms in a dropdown after its conditions
+function evaluatedFields(row, org, phenotypesByName) {
+    const shown = {...row};
+    if (row['Pfam Domain ID']) {
+        const link = formatCell(row, 'Pfam Domain ID');
+        shown['Pfam Domain Name'] = row['Pfam Domain Name'] ? `${row['Pfam Domain Name']} (${link})` : link;
+    }
+    delete shown['Pfam Domain ID'];
+
+    const out = {};
+    Object.entries(displayFields(shown)).forEach(([col, value]) => {
+        if (col === 'AlleleID') return;
+        if (col === 'AlleleSymbol') { out['Allele Symbol'] = alleleCell(row['AlleleID'], value); return; }
+        out[col] = value;
+        if (col === 'Associated Diseases' && org === 'mouse') {
+            const terms = phenotypesByName.get(row['Name']) || [];
+            out['Phenotype Terms'] = terms.length === 0 ? ''
+                : `<details class="termDropdown"><summary>${terms.length} HP term${terms.length === 1 ? '' : 's'}</summary>${phenotypeLinks(terms)}</details>`;
+        }
+    });
+    return out;
+}
+
+
+// Human queries: how many of the mouse gene's MGI alleles were scored, above the scoring table
+function alleleEvaluatedSummary(alleleCoverage, gene) {
+    const total = alleleCoverage.length;
+    if (total === 0) return '';
+    const evaluated = alleleCoverage.filter(r => r.Evaluated).length;
+    const rest = total - evaluated;
+    return `<p class="coverageSummary">VarLift evaluated <strong>${evaluated} of ${total}</strong> ${escapeText(gene)} alleles in MGI.
+        ${rest === 0 ? '' : `The other ${rest} could not be evaluated; Mouse Allele Coverage below gives the reason for each.`}</p>`;
 }
 
 
@@ -907,7 +947,7 @@ function phenotypeSimilaritySection(name, gene, sortedScores) {
         const aid = row['AlleleID'];
         const symbol = symbols.get(aid) || aid;
         return `<tr>
-            <td><a href="https://www.informatics.jax.org/allele/${aid}" target="_blank" rel="noopener noreferrer">${symbol}</a><br><span class="alleleId">${aid}</span></td>
+            <td>${alleleCell(aid, symbol)}</td>
             <td>${escapeText(row['Matched Disease(s)'] || '')}</td>
             <td>${row['MP Terms Mapped']} of ${row['MP Terms Total']}</td>
             <td class="scoreCell"><span class="scoreValue">${score(row['Phenotype Score (variant)'])}</span>${button(row, 'variant')}</td>
@@ -921,7 +961,7 @@ function phenotypeSimilaritySection(name, gene, sortedScores) {
             <p class="coverageSummary">How closely each evaluated allele's MGI phenotypes match the human phenotypes.</p>
             <table id="phenotypeSimilarityTable" class="table.dataTable">
                 <thead><tr>
-                    <th>Mouse Allele</th>
+                    <th>Allele Symbol</th>
                     <th>Matched Disease(s)</th>
                     <th>MP Terms Mapped to HPO</th>
                     <th>Variant Phenotype Score</th>
@@ -947,7 +987,7 @@ function clinvarSummary(name) {
     const notEvaluated = row['Total'] - row['Evaluated'];
     const link = `<a href="https://www.ncbi.nlm.nih.gov/clinvar/?term=${encodeURIComponent(row['Gene'])}%5Bgene%5D" target="_blank" rel="noopener noreferrer">View all ${gene} variants in ClinVar</a>`;
     return `<p class="coverageSummary">ClinVar lists ${n(row['Total'])} variants in ${gene} (GRCh38).
-        ${n(row['Evaluated'])} were evaluated as candidates for this variant (the info window explains how they are chosen).
+        ${n(row['Evaluated'])} were evaluated as candidates for this variant (chosen as described under Human Variants Evaluated).
         ${notEvaluated > 0 ? `The other ${n(notEvaluated)} were not evaluated; by their ClinVar names, they are ${restText}.` : ''}
         ${link}.</p>`;
 }
@@ -1120,7 +1160,7 @@ function coverageSection(alleleCoverage, gene, org, name) {
                 ? ` ${total === 1 ? 'It has' : 'None of them have'} variant coordinates in MGI (e.g. large deletions or knockouts).`
                 : ` ${noCoordinates} of them have no variant coordinates in MGI (e.g. large deletions or knockouts).`;
         summary = `${counts} ${submitted.length > 0
-            ? `${capitalize(variant)} corresponds to ${submitted.join(', ')}.`
+            ? `${capitalize(variant)} corresponds to ${submitted.join(', ')} (marked under Matches Submitted Variant).`
             : `The coordinates of ${variant} do not match any of them.${coordinates}`}`;
     }
 
@@ -1147,9 +1187,9 @@ function initCoverageTable(phenotypesByAllele) {
 
     const alleleCoverageTable = table.DataTable({
         ordering: true,
-        order: [[headers.indexOf('Evaluated'), 'desc'],
+        order: [[headers.includes('Evaluated') ? headers.indexOf('Evaluated') : headers.indexOf('Matches Submitted Variant'), 'desc'],
                 ...(showMarker ? [[markerCol, 'asc']] : []),
-                [headers.indexOf('AlleleSymbol'), 'asc']],
+                [headers.indexOf('Allele Symbol'), 'asc']],
         columnDefs: [{ targets: headers.indexOf('Phenotypes'), orderable: false }]
     });
     if (markerCol !== -1 && !showMarker) alleleCoverageTable.column(markerCol).visible(false);
@@ -1273,6 +1313,8 @@ function jsonToHTMLTable(data, tableId) {
     // Coverage table: the allele's disease models are human diseases. Human Variants
     // Evaluated: ClinVar's submitted conditions
     const label = col => (tableId === 'alleleCoverageTable' && col === 'Diseases') ? 'Human Diseases Modeled'
+        : (tableId === 'alleleCoverageTable' && col === 'AlleleSymbol') ? 'Allele Symbol'
+        : (tableId === 'alleleCoverageTable' && col === 'Evaluated' && org === 'mouse') ? 'Matches Submitted Variant'
         : (tableId === 'outputVariantTable' && org === 'mouse' && col === 'Associated Diseases') ? 'Associated Conditions'
         : (tableId === 'scoresTable' && col === 'Equivalency Tier') ? 'Equivalency Tier (1–5)'
         : col;
@@ -1456,7 +1498,7 @@ const INFO = {
                     <a href="https://purl.obolibrary.org/obo/hp/hpoa/genes_to_phenotype.txt" target="_blank" rel="noopener noreferrer">genes_to_phenotype.txt</a> file,
                     which gives a gene the phenotypes of every disease it is associated with (from OMIM and Orphanet), so they
                     are not specific to this variant. Used for the gene phenotype score.</dd>` : `
-                <dt>AlleleSymbol</dt><dd>MGI alleles at exactly this position and change, linked to MGI.</dd>
+                <dt>Allele Symbol</dt><dd>MGI alleles at exactly this position and change, linked to MGI.</dd>
                 <dt>Associated Diseases</dt><dd>The diseases those alleles model, with their MONDO IDs.</dd>
                 <dt>Variant Phenotype Terms</dt><dd>Mammalian Phenotype (MP) terms annotated by MGI to the alleles at this
                     position and change (abnormal phenotypes only). None when no MGI allele has this variant.</dd>
@@ -1480,16 +1522,17 @@ const INFO = {
            annotated by VEP on <strong>every</strong> mouse transcript it falls in. An allele therefore has one row per transcript.
            Rows are in the same order as the Variant Equivalency Scoring table.</p>
         <dl>
-            <dt>AlleleID, AlleleSymbol</dt><dd>The MGI allele, linked to its MGI page.</dd>
+            <dt>Allele Symbol</dt><dd>The MGI allele, linked to its MGI page, with its MGI ID beneath.</dd>
             <dt>Align</dt><dd>Opens a codon-by-codon alignment of this transcript with the human transcript around the variant, with Pfam domains marked.</dd>
             <dt>Transcript ID</dt><dd>The mouse transcript.</dd>
             ${EXON_INTRON_INFO}
-            <dt>Pfam Domain ID, Pfam Domain Name</dt><dd>The protein domain the allele is in on that transcript, if any.</dd>
+            <dt>Pfam Domain Name</dt><dd>The protein domain the allele is in on that transcript, if any, with its linked Pfam ID.</dd>
             <dt>SIFT Prediction, SIFT Score</dt><dd>SIFT's predicted effect of a missense change on that transcript (a score below 0.05 is predicted deleterious). Shown for reference; not used in scoring. Ensembl has no PolyPhen predictions for mouse.</dd>
             <dt>Amino Acid Change</dt><dd>The change on that transcript. Residue numbers can differ between transcripts and between species.</dd>
             <dt>Associated Diseases</dt><dd>The diseases MGI curates the allele as a model of, with their MONDO IDs.</dd>
         </dl>
-        <p>Alleles without coordinates, or whose consequence can't be scored, are not listed here; see Mouse Allele Coverage.</p>` : `
+        <p>Alleles without coordinates, or whose consequence can't be scored, are not listed here; see Mouse Allele Coverage.</p>
+        <p>Columns that are empty for every row (for example, Intron and Intron Offset when all the variants are coding) are hidden.</p>` : `
         <p>Candidate human variants from ClinVar in the human ortholog. For a coding variant, the candidates are the ClinVar
            variants <strong>within 10 residues of the aligned residue</strong> on the MANE Select transcript, whatever the change,
            plus variants with the <strong>same amino-acid change</strong> anywhere in the gene (for example, any R&rarr;C). For a
@@ -1497,17 +1540,19 @@ const INFO = {
            (3 exonic and 20 intronic bases at each end), plus SNVs at the <strong>same intron offset</strong> (for example, +1)
            in any intron. ClinVar records of 50 bp or more, such as large deletions, are not included. Each candidate is shown
            on the human MANE Select transcript (or MANE Plus Clinical, when the variant is coding only there).</p>
-        <p>The line above the table counts the gene's ClinVar variants that were not evaluated, by kind (read from their
-           ClinVar names). Some may be equivalent in a broader sense, most often the same consequence elsewhere in the protein (Tier 4).</p>
         <dl>
             <dt>Name</dt><dd>The ClinVar variant name (HGVS).</dd>
             <dt>Align</dt><dd>Opens a codon-by-codon alignment of this transcript with the mouse transcript around the variant, with Pfam domains marked.</dd>
             <dt>Transcript ID</dt><dd>The human transcript.</dd>
             ${EXON_INTRON_INFO}
+            <dt>Pfam Domain Name</dt><dd>The protein domain the variant is in, if any, with its linked Pfam ID.</dd>
             <dt>Amino Acid Change</dt><dd>The change on that transcript.</dd>
             <dt>PolyPhen and SIFT</dt><dd>Predicted effects of a missense change, shown for reference; not used in scoring. Blank when Ensembl has no prediction for the transcript.</dd>
             <dt>Associated Conditions</dt><dd>The variant's conditions in ClinVar, with their MONDO IDs.</dd>
-        </dl>`,
+            <dt>Phenotype Terms</dt><dd>Human Phenotype Ontology (HPO) terms that ClinVar lists for the variant. Many ClinVar records name only a
+                disease, so many candidates have none. Shown for comparison; the Phenotype Similarity score uses the gene's HPO terms.</dd>
+        </dl>
+        <p>Columns that are empty for every row (for example, Intron and Intron Offset when all the variants are coding) are hidden.</p>`,
 
     scoring: (org) => {
         const human = org === 'human';
@@ -1515,6 +1560,9 @@ const INFO = {
             <p>Each row compares the submitted ${human ? 'human' : 'mouse'} variant with one ${human ? 'mouse allele' : 'human ClinVar variant'}
                on one ${human ? 'mouse' : 'human'} transcript. The tier measures how closely the two variants make the same
                molecular change; it compares annotations and does not predict pathogenicity.</p>
+            <p>${human
+                ? "The line above the table says how many of the mouse gene's MGI alleles were evaluated; Mouse Allele Coverage, at the bottom of the page, lists them all with the reason any could not be."
+                : "The line above the table counts the human gene's ClinVar variants that were evaluated and, by kind (read from their ClinVar names), those that were not. Some of those may be equivalent in a broader sense, most often the same consequence elsewhere in the protein (Tier 4)."}</p>
 
             <h4>Columns</h4>
             <dl>
@@ -1592,7 +1640,7 @@ const INFO = {
         <p>One row per evaluated mouse allele, in the same order as the Variant Equivalency Scoring table. It shows how
            closely the allele's MGI phenotypes match the human phenotypes.</p>
         <dl>
-            <dt>Mouse Allele</dt><dd>The MGI allele, linked to MGI.</dd>
+            <dt>Allele Symbol</dt><dd>The MGI allele, linked to MGI, with its MGI ID beneath.</dd>
             <dt>Matched Disease(s)</dt><dd>The human disease whose phenotypes best match the allele. Ties are all listed, separated by semicolons.</dd>
             <dt>MP Terms Mapped to HPO</dt><dd>How many of the allele's scored mouse (MP) terms have a translation to human (HPO) terms. A low ratio means much of the mouse phenotype can't be compared.</dd>
             <dt>Variant Phenotype Score</dt><dd>Similarity, from 0 to 1, to the phenotypes of the human variant's own diseases. Each disease is compared separately and the best score is reported (see Matched Disease(s)).</dd>
@@ -1603,29 +1651,30 @@ const INFO = {
            term by semantic similarity (1 for the identical term, less for a broader, narrower or related term), weighted by
            how exact the MP&rarr;HPO translation is. The score is how much of the allele's phenotype the human terms account for. A dash (&mdash;) means the allele has no translatable phenotypes, not a score of zero.</p>`,
 
-    coverage: (org) => `
-        <p>Every MGI allele of ${org === 'human' ? 'the mouse ortholog' : 'the submitted gene'}, and whether VarLift could evaluate it.
+    coverage: (org) => org === 'human' ? `
+        <p>Every MGI allele of the mouse ortholog, and whether VarLift could evaluate it.
            This table shows how many of the alleles for the mouse gene were evaluated and provides a reason for why an allele
-           could not be evaluated.${org === 'mouse'
-           ? ' Alleles at the submitted position are marked; alleles of other markers at the position (such as gene clusters) are included too.' : ''}</p>
+           could not be evaluated.</p>
         <dl>
-            <dt>AlleleSymbol, AlleleID</dt><dd>The MGI allele, linked to MGI.</dd>
+            <dt>Allele Symbol</dt><dd>The MGI allele, linked to MGI, with its MGI ID beneath.</dd>
             <dt>Consequence</dt><dd>The allele's VEP consequence, when it has coordinates.</dd>
             <dt>Human Diseases Modeled</dt><dd>The diseases MGI curates the allele as a model of. &ldquo;No disease association&rdquo; alleles are still scored.</dd>
             <dt>Evaluated</dt><dd><code>true</code> if VarLift scored the allele. Click <code>false</code> to see why not: usually the allele has no genomic coordinates in MGI (many knockouts, gene traps and transgenes), or its consequence can't be scored (for example, a 5&prime; UTR change).</dd>
             <dt>Phenotypes</dt><dd>Click to list the allele's MGI phenotypes. &ldquo;Normal&rdquo; annotations are counted separately.</dd>
         </dl>
-        <p>Evaluated alleles are listed first.</p>`,
-
-    humanPhenotypes: () => `
-        <p>Human Phenotype Ontology (HPO) terms that ClinVar lists for each candidate human variant in the Human Variants Evaluated table.
-           Many ClinVar records name only a disease, so some candidates have no rows here.</p>
+        <p>Evaluated alleles are listed first.</p>` : `
+        <p>Every MGI allele of the submitted gene. Alleles of other markers at the position (such as gene clusters) are
+           included too. On a mouse query the alleles are not compared with anything: the table shows which of them match
+           the submitted variant, and lists the alleles whose phenotypes are pooled for the Phenotype Similarity score.</p>
         <dl>
-            <dt>Name</dt><dd>The ClinVar variant name.</dd>
-            <dt>Phenotypes</dt><dd>The HPO terms, each with its ID.</dd>
+            <dt>Allele Symbol</dt><dd>The MGI allele, linked to MGI, with its MGI ID beneath.</dd>
+            <dt>Allele Type</dt><dd>MGI's allele type and attributes (for example, targeted, null/knockout).</dd>
+            <dt>Consequence</dt><dd>The allele's VEP consequence, when it has coordinates.</dd>
+            <dt>Human Diseases Modeled</dt><dd>The diseases MGI curates the allele as a model of.</dd>
+            <dt>Matches Submitted Variant</dt><dd><b>yes</b> for the alleles with exactly the submitted position and change.</dd>
+            <dt>Phenotypes</dt><dd>Click to list the allele's MGI phenotypes. &ldquo;Normal&rdquo; annotations are counted separately.</dd>
         </dl>
-        <p>These are shown for comparison with the submitted mouse variant's phenotypes; no phenotype similarity score is
-           calculated for mouse queries.</p>`,
+        <p>Matching alleles are listed first.</p>`,
 
     unevaluated: (org) => `
         <p>The submitted variant has no coding, splice-site or intronic consequence (for example, it is in a UTR, a non-coding
@@ -1737,6 +1786,12 @@ function variantFields(row) {
         delete out[hpCol];
         delete out[mpCol];
     });
+
+    if ('AlleleSymbol' in out) {
+        const renamed = Object.fromEntries(Object.entries(out).map(([k, v]) => [k === 'AlleleSymbol' ? 'Allele Symbol' : k, v]));
+        Object.keys(out).forEach(k => delete out[k]);
+        Object.assign(out, renamed);
+    }
 
     const match = String(row['Name'] || '').match(/^([^:]+):(\d+)-(\d+):([^/]+)\/(.+)$/);
     if (!match) return displayFields(out);
@@ -1854,21 +1909,20 @@ function formatCell(row, col, tableId, org) {
             .join(', ');
     }
 
+    // Mouse queries compare no alleles: the column marks the alleles with the submitted change
+    if (col === 'Evaluated' && tableId === 'alleleCoverageTable' && org === 'mouse') {
+        value = value === true ? 'yes' : '';
+    }
     // An allele that wasn't evaluated says why in a dropdown under "false"
     // (the Reason column itself is hidden)
-    if (col === 'Evaluated' && tableId === 'alleleCoverageTable' && value === false && row['Reason']) {
+    else if (col === 'Evaluated' && tableId === 'alleleCoverageTable' && value === false && row['Reason']) {
         value = `<details class="termDropdown reasonDropdown"><summary>false</summary>`
             + `<div class="reasonText">${row['Reason']}</div></details>`;
     }
 
-    // Coverage rows stack the linked allele ID beneath the allele symbol, to save a column
-    if (col === 'AlleleSymbol' && tableId === 'alleleCoverageTable' && row['AlleleID']) {
-        value = `${value}<br><span class="alleleId">${formatCell(row, 'AlleleID', tableId, org)}</span>`;
-    }
-
-    // Score rows link the allele symbol to its MGI allele page (the AlleleID column is hidden)
-    if (col === 'Allele Symbol' && tableId === 'scoresTable' && row['AlleleID'] && value) {
-        value = `<a href="https://www.informatics.jax.org/allele/${row['AlleleID']}" target="_blank" rel="noopener noreferrer">${value}</a>`;
+    // Coverage and score rows: the allele symbol linked to MGI, its ID beneath (AlleleID column hidden)
+    if ((col === 'AlleleSymbol' && tableId === 'alleleCoverageTable') || (col === 'Allele Symbol' && tableId === 'scoresTable')) {
+        value = alleleCell(row['AlleleID'], value);
     }
 
     // Aligned Position opens a drawing of all the allele's transcripts aligned to the query transcript

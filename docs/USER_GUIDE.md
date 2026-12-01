@@ -69,7 +69,7 @@ The figure shows both directions. The comparison variants differ (mouse alleles 
 | 3. Find candidate human variants | For a coding variant, the mouse residue is mapped through the protein alignment to the human MANE Select transcript. The candidates are the ClinVar variants **within 10 residues of the aligned residue**, whatever the change, plus variants with the **same amino-acid change** anywhere in the gene (for example, any R→C). For a splice-site or intronic variant, the candidates are the ClinVar variants in the **splice region of the equivalent intron** (3 exonic and 20 intronic bases at each end, further on the variant's side if it is deeper), plus SNVs at the **same intron offset** (for example, `+1`) in any intron. ClinVar records of 50 bp or more, such as large deletions, are left out. Each candidate is scored only against the submitted variant it was chosen for. | ClinVar variant_summary, human–mouse protein alignment |
 | 4. Annotate and score | Each candidate human variant is annotated with VEP on the MANE Select transcript (or MANE Plus Clinical, as for a human query) and scored for variant equivalence. | Ensembl VEP 116, GRCh38 cache |
 | 5. Score gene phenotypes | The MGI phenotypes of all the mouse gene's alleles are pooled into one set and scored against the HPO terms of the human gene (Section 5). The submitted variant may be novel and match no MGI allele, so it has no phenotypes of its own. | MGI phenotype reports, HPO gene-to-phenotype file |
-| 6. Report | The page also lists every MGI allele of the mouse gene in Mouse Allele Coverage, marking the alleles at exactly the submitted position, with their disease models and phenotypes. | Alliance variant–allele file (MGI data), MGI disease-model report |
+| 6. Report | The page also lists every MGI allele of the mouse gene in Mouse Allele Coverage, marking under Matches Submitted Variant the alleles at exactly the submitted position, with their disease models and phenotypes. | Alliance variant–allele file (MGI data), MGI disease-model report |
 
 ---
 
@@ -77,7 +77,7 @@ The figure shows both directions. The comparison variants differ (mouse alleles 
 
 Every results table has an **i** button beside its heading. Click it for a short explanation of the table and its columns (for Variant Equivalency Scoring, also the tiers). Close it with the × button, the Escape key, or a click outside it.
 
-The screenshots below come from the human query **ACVR1 R206H** (`2:157774114-157774114:C/T`). For each variant, the page shows the sections in this order: Submitted Variant, Genes, Mouse Allele Coverage, Mouse Variants Evaluated, Variant Equivalency Scoring and Phenotype Similarity.
+The screenshots below come from the human query **ACVR1 R206H** (`2:157774114-157774114:C/T`). For each variant, the page shows the sections in this order: Submitted Variant, Genes, Variant Equivalency Scoring, Phenotype Similarity, Mouse Variants Evaluated and Mouse Allele Coverage. Mouse queries have the same order, with Human Variants Evaluated in place of Mouse Variants Evaluated. The results come first; the tables below them give the detail behind them.
 
 ### Submitted Human Variant
 
@@ -101,42 +101,9 @@ For a submitted mouse variant, the same two rows list Mammalian Phenotype (MP) t
 2. **Gene Symbol** links to HGNC (human) or MGI (mouse).
 3. **Cross References** gives the Ensembl gene ID and the NCBI Gene ID, each linked to its database.
 
-### Mouse Allele Coverage
-
-This section shows how many of the gene's mouse alleles VarLift could assess, and why the rest could not be assessed.
-
-![Mouse Allele Coverage table](images/06-coverage.png)
-
-1. **Summary.** How many of the gene's MGI alleles were evaluated, and how many of those have a disease association.
-2. **Human Diseases Modeled.** The diseases MGI curates the allele as a model of. "No disease association" means MGI does not list the allele as a disease model. VarLift still scores it.
-3. **Evaluated.** `true` means VarLift scored the allele. Evaluated alleles are listed first.
-4. **Reason.** Click `false` under Evaluated to see why an allele was not evaluated. Usually the allele has no genomic coordinates in MGI (for example, many knockouts, gene traps and transgenes), or its consequence cannot be scored (for example, a 5′ UTR change).
-5. **Phenotypes.** Click to list the allele's MGI phenotypes. "Normal" annotations (see Section 5) are counted separately.
-
-### Mouse Variants Evaluated
-
-![Mouse Variants Evaluated table](images/07-mouse-variants.png)
-
-1. **AlleleID.** Links to the MGI allele page.
-2. **Transcript ID.** Each allele is listed once per mouse transcript, so one allele can have several rows.
-3. **Amino Acid Change.** The change on that transcript. Residue numbers can differ between transcripts and between species. For example, Acvr1 tm1Emsh is R206H on most transcripts but R176H on ENSMUST00000469963.
-4. **Associated Diseases.** The allele's disease models, with their MONDO IDs.
-
-The table also shows each allele's Pfam domain (ID and name) and its SIFT prediction and score on that transcript. SIFT is shown for reference and is not used in scoring; there is no PolyPhen column, because Ensembl has no PolyPhen predictions for mouse.
-
-#### The alignment panel (Align)
-
-**Align**, beside each Transcript ID, opens a codon-level alignment of the submitted variant's transcript and that row's transcript beneath the row. The example is Acvr1 tm1Emsh on ENSMUST00000469963, a shorter transcript:
-
-![Alignment of human ENST00000434821 with mouse ENSMUST00000469963](images/13-alignment.png)
-
-1. **Summary.** Which residue the submitted residue aligns to (here human R206 to mouse R176) and both codons, then the length and identity of the two proteins and any stretch one of them lacks (this transcript lacks 30 residues of the extracellular domain).
-2. **Pfam domains.** One colour per domain, linked to InterPro. Domain lines above and below the sequences show where each protein's domains lie.
-3. **The alignment.** For each block of 20 residues: the human codons and residues, a line marking identical (`|`) and different (`.`) residues, then the mouse residues and codons. Bases that differ between the codons are bold red, and the variant residue is highlighted.
-4. **Key** to the highlighting and marks.
-5. **Show the full alignment.** At first only the 30 residues either side of the variant are shown; this shows the whole protein (and **Show the region around the variant** goes back). **Close** closes the panel, as does clicking **Align** again.
-
 ### Variant Equivalency Scoring
+
+A line above the table says how many of the mouse gene's MGI alleles were evaluated (for ACVR1, 5 of 16); Mouse Allele Coverage, at the bottom of the page, lists them all with the reason any could not be.
 
 ![Variant Equivalency Scoring table](images/08-scoring.png)
 
@@ -165,6 +132,8 @@ Clicking a number under **Aligned Position** opens an overview of every transcri
 
 ### Phenotype Similarity (human queries)
 
+One row per evaluated allele, in the same order as the scoring table. The allele is shown as its symbol, linked to MGI, with the MGI ID beneath.
+
 ![Phenotype Similarity table](images/09-phenotype-similarity.png)
 
 1. **Matched Disease(s).** The human disease whose phenotypes best match the allele. When several diseases tie, all of them are listed, separated by semicolons.
@@ -189,11 +158,50 @@ Each row follows one mouse phenotype through the calculation:
 
 Rows shaded green have a similarity of 0.5 or more (darker for identical terms). The panel also lists MP terms that have no HPO translation, terms that are not scored, and "normal" annotations.
 
+### Mouse Variants Evaluated
+
+![Mouse Variants Evaluated table](images/07-mouse-variants.png)
+
+1. **Allele Symbol.** Links to the MGI allele page, with the MGI ID beneath.
+2. **Transcript ID.** Each allele is listed once per mouse transcript, so one allele can have several rows.
+3. **Amino Acid Change.** The change on that transcript. Residue numbers can differ between transcripts and between species. For example, Acvr1 tm1Emsh is R206H on most transcripts but R176H on ENSMUST00000469963.
+4. **Associated Diseases.** The allele's disease models, with their MONDO IDs.
+
+The table also shows each allele's Pfam domain (the name, with its linked Pfam ID) and its SIFT prediction and score on that transcript. Columns that are empty for every row, such as Intron and Intron Offset when all the alleles are coding, are hidden. SIFT is shown for reference and is not used in scoring; there is no PolyPhen column, because Ensembl has no PolyPhen predictions for mouse.
+
+#### The alignment panel (Align)
+
+**Align**, beside each Transcript ID, opens a codon-level alignment of the submitted variant's transcript and that row's transcript beneath the row. The example is Acvr1 tm1Emsh on ENSMUST00000469963, a shorter transcript:
+
+![Alignment of human ENST00000434821 with mouse ENSMUST00000469963](images/13-alignment.png)
+
+1. **Summary.** Which residue the submitted residue aligns to (here human R206 to mouse R176) and both codons, then the length and identity of the two proteins and any stretch one of them lacks (this transcript lacks 30 residues of the extracellular domain).
+2. **Pfam domains.** One colour per domain, linked to InterPro. Domain lines above and below the sequences show where each protein's domains lie.
+3. **The alignment.** For each block of 20 residues: the human codons and residues, a line marking identical (`|`) and different (`.`) residues, then the mouse residues and codons. Bases that differ between the codons are bold red, and the variant residue is highlighted.
+4. **Key** to the highlighting and marks.
+5. **Show the full alignment.** At first only the 30 residues either side of the variant are shown; this shows the whole protein (and **Show the region around the variant** goes back). **Close** closes the panel, as does clicking **Align** again.
+
+### Mouse Allele Coverage
+
+This section, at the bottom of the page, lists every MGI allele of the mouse gene: which ones VarLift could assess, and why the rest could not be assessed.
+
+![Mouse Allele Coverage table](images/06-coverage.png)
+
+1. **Summary.** How many of the gene's MGI alleles were evaluated, and how many of those have a disease association.
+2. **Human Diseases Modeled.** The diseases MGI curates the allele as a model of. "No disease association" means MGI does not list the allele as a disease model. VarLift still scores it.
+3. **Evaluated.** `true` means VarLift scored the allele. Evaluated alleles are listed first.
+4. **Reason.** Click `false` under Evaluated to see why an allele was not evaluated. Usually the allele has no genomic coordinates in MGI (for example, many knockouts, gene traps and transgenes), or its consequence cannot be scored (for example, a 5′ UTR change).
+5. **Phenotypes.** Click to list the allele's MGI phenotypes. "Normal" annotations (see Section 5) are counted separately.
+
 ### Mouse queries
 
-For a submitted mouse variant, the page shows **Human Variants Evaluated** (the candidate ClinVar variants) and scores each one. **Disease Match** is a filled circle when the ClinVar variant has at least one of the diseases modelled by the MGI alleles with the submitted change (same MONDO ID); when no MGI allele has the change, or its alleles model no disease, the column is not shown. Candidates are ordered by their best tier, then by Disease Match. The per-allele Phenotype Similarity is not calculated. The page instead shows the Mouse Allele Coverage of the submitted gene, **Phenotype Similarity** (compared at the gene level), and **Human Phenotypes**.
+For a submitted mouse variant, the page scores each candidate ClinVar variant and lists the candidates in **Human Variants Evaluated**. **Disease Match** is a filled circle when the ClinVar variant has at least one of the diseases modelled by the MGI alleles with the submitted change (same MONDO ID); when no MGI allele has the change, or its alleles model no disease, the column is not shown. Candidates are ordered by their best tier, then by Disease Match. The per-allele Phenotype Similarity is not calculated; **Phenotype Similarity** is compared at the gene level instead.
 
-Above the Human Variants Evaluated table, a summary line says how many ClinVar variants the human gene has, how many were evaluated as candidates, and what kinds of variant the rest are. For Mecp2 R133C: ClinVar lists 2,203 variants in MECP2, and 83 were evaluated; of the other 2,120, 500 are stop gained or frameshift, 709 missense, 223 large (50 bp or more), and so on. The kinds are read from the ClinVar variant names (HGVS), not from VEP. Variants that were not evaluated may still be equivalent in a broader sense, most often the same consequence elsewhere in the protein (Tier 4); a link opens all of the gene's variants in ClinVar.
+Above the scoring table, a summary line says how many ClinVar variants the human gene has, how many were evaluated as candidates, and what kinds of variant the rest are. For Mecp2 R133C: ClinVar lists 2,203 variants in MECP2, and 83 were evaluated; of the other 2,120, 500 are stop gained or frameshift, 709 missense, 223 large (50 bp or more), and so on. The kinds are read from the ClinVar variant names (HGVS), not from VEP. Variants that were not evaluated may still be equivalent in a broader sense, most often the same consequence elsewhere in the protein (Tier 4); a link opens all of the gene's variants in ClinVar.
+
+In **Human Variants Evaluated**, **Phenotype Terms** lists the HPO terms ClinVar gives for each candidate, in a dropdown. Many ClinVar records name only a disease, so many candidates have none. These terms are shown for comparison and are not used in the Phenotype Similarity score, which uses the gene's HPO terms.
+
+**Mouse Allele Coverage** lists every MGI allele of the submitted gene. On a mouse query no alleles are compared, so instead of Evaluated the table has **Matches Submitted Variant**: **yes** for the alleles with exactly the submitted position and change (for Mecp2 R133C, Mecp2<sup>tm6.1Bird</sup>), which are listed first. It also shows each allele's type (for example, targeted, null/knockout).
 
 The example below is a Pax6 splice-donor variant (`2:105522966-105522966:G/T`). It shows the Splice/Intronic scoring class. The screenshot shows only the 19 candidates that change the +1 G (of 38 in all):
 
