@@ -988,7 +988,7 @@ function clinvarSummary(name) {
     const link = `<a href="https://www.ncbi.nlm.nih.gov/clinvar/?term=${encodeURIComponent(row['Gene'])}%5Bgene%5D" target="_blank" rel="noopener noreferrer">View all ${gene} variants in ClinVar</a>`;
     return `<p class="coverageSummary">ClinVar lists ${n(row['Total'])} variants in ${gene} (GRCh38).
         ${n(row['Evaluated'])} were evaluated as candidates for this variant (chosen as described under Human Variants Evaluated).
-        ${notEvaluated > 0 ? `The other ${n(notEvaluated)} were not evaluated; by their ClinVar names, they are ${restText}.` : ''}
+        ${notEvaluated > 0 ? `The other ${n(notEvaluated)} were not evaluated: ${restText}.` : ''}
         ${link}.</p>`;
 }
 
